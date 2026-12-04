@@ -5,17 +5,18 @@ from src.ai.controller import AIController
 from src.core.database import get_db, init_db
 
 # Configuração de cores
-BG_COLOR = "#101216" # Fundo escuro
-CHAT_BG = "#1A1D21"  # Fundo do chat
-USER_COLOR = "#0D6EFD" # Azul
-AI_COLOR = "#212529"   # Cinza escuro
+BG_COLOR = "#101216"
+CHAT_BG = "#1A1D21"
+USER_COLOR = "#0D6EFD"
+AI_COLOR = "#212529"
+
 
 async def main(page: ft.Page):
     page.title = "FinAssist Pro 2 (Desktop)"
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = BG_COLOR
     page.padding = 20
-    
+
     # Inicializa Banco de Dados
     await init_db()
 
@@ -27,22 +28,22 @@ async def main(page: ft.Page):
     except Exception as e:
         page.add(ft.Text(f"Erro ao conectar banco: {e}", color="red"))
         return
-    
+
     # --- AQUECIMENTO DA IA ---
     loading_text = ft.Text("🔥 Aquecendo motores da IA... aguarde.", color="orange")
     page.add(loading_text)
     page.update()
-    
+
     # Faz o aquecimento (Protegido contra falhas)
     try:
         await controller.warm_up()
-    except:
-        pass 
-    
+    except Exception:
+        pass
+
     page.remove(loading_text)
-    
+
     # --- ELEMENTOS DA UI ---
-    
+
     # Área onde as mensagens aparecem
     chat_view = ft.ListView(
         expand=True,
@@ -66,24 +67,24 @@ async def main(page: ft.Page):
     # Função para adicionar mensagem na tela
     def add_message(text, sender="user"):
         is_user = sender == "user"
-        
+
         # Cores e Ícones (Strings simples)
-        avatar_bg = USER_COLOR if is_user else "teal" 
+        avatar_bg = USER_COLOR if is_user else "teal"
         icon_name = "person" if is_user else "smart_toy"
-        
+
         avatar = ft.CircleAvatar(
             content=ft.Icon(icon_name),
             bgcolor=avatar_bg,
             radius=16,
         )
-        
+
         # Balão de texto
         # REMOVIDO 'constraints' para evitar erro
         # ATUALIZADO 'border_radius' para a nova sintaxe
         bubble = ft.Container(
             content=ft.Markdown(
-                text, 
-                selectable=True, 
+                text,
+                selectable=True,
                 extension_set=ft.MarkdownExtensionSet.GITHUB_WEB
             ),
             bgcolor=USER_COLOR if is_user else AI_COLOR,
@@ -101,7 +102,7 @@ async def main(page: ft.Page):
             alignment=ft.MainAxisAlignment.END if is_user else ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
-        
+
         chat_view.controls.append(row)
         page.update()
 
@@ -128,21 +129,21 @@ async def main(page: ft.Page):
 
         # 3. Chama a IA
         try:
-            response = await controller.process_user_message(text)
+            response = await controller.process_query(text)
         except Exception as err:
             response = f"❌ Erro na IA: {err}"
 
         # 4. Remove loading e mostra resposta
         chat_view.controls.remove(typing_indicator)
         add_message(response, "ai")
-        
+
         user_input.disabled = False
         user_input.focus()
         page.update()
 
     # Botão de enviar
     send_btn = ft.IconButton(
-        icon="send", 
+        icon="send",
         icon_color="blue",
         on_click=lambda e: asyncio.create_task(send_message(e))
     )
