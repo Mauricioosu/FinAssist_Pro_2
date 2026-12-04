@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.repositories.transaction_repo import TransactionRepository
+
 from src.repositories.goal_repo import GoalRepository
+from src.repositories.transaction_repo import TransactionRepository
 
 
 class FinanceEngine:
@@ -40,8 +41,10 @@ class FinanceEngine:
             text_lines.append("- Nenhuma transação recente.")
         for tx in recent_tx:
             sinal = "+" if tx.amount >= 0 else ""
-            data_fmt = tx.created_at.strftime('%d/%m')
-            text_lines.append(f"- {data_fmt}: {tx.description} ({sinal}R$ {tx.amount:.2f}) [{tx.category}]")
+            data_fmt = tx.created_at.strftime("%d/%m")
+            text_lines.append(
+                f"- {data_fmt}: {tx.description} ({sinal}R$ {tx.amount:.2f}) [{tx.category}]"
+            )
 
         text_lines.append("\n🎯 **METAS ATIVAS:**")
         if not goals:
@@ -51,6 +54,8 @@ class FinanceEngine:
                 progresso = (g.current_amount / g.target_amount) * 100
             else:
                 progresso = 0.0
-            text_lines.append(f"- {g.description}: R$ {g.current_amount:.2f} de R$ {g.target_amount:.2f} ({progresso:.1f}%)")
+            text_lines.append(
+                f"- {g.description}: R$ {g.current_amount:.2f} de R$ {g.target_amount:.2f} ({progresso:.1f}%)"
+            )
 
         return "\n".join(text_lines)

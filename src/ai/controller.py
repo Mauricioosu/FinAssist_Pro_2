@@ -1,11 +1,13 @@
 import re
-from sqlalchemy.ext.asyncio import AsyncSession
+
+import chainlit as cl
+import plotly.graph_objects as go
 from json_repair import repair_json
-from src.services.finance_engine import FinanceEngine
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.ai.provider import OllamaProvider
 from src.config import settings
-import plotly.graph_objects as go
-import chainlit as cl
+from src.services.finance_engine import FinanceEngine
 
 
 class AIController:
@@ -47,19 +49,21 @@ class AIController:
                     novo_saldo = await self.engine.add_new_transaction(
                         description=data.get("desc"),
                         amount=float(data.get("val")),
-                        category=data.get("cat", "Geral")
+                        category=data.get("cat", "Geral"),
                     )
                     return f"{clean_text}\n\n✅ *Transação salva! Novo Saldo: R$ {novo_saldo:.2f}*"
                 elif data.get("action") == "goal":
                     await self.engine.goal_repo.create(
                         description=data.get("desc"),
                         target_amount=float(data.get("target")),
-                        deadline=data.get("deadline")
+                        deadline=data.get("deadline"),
                     )
                     return f"{clean_text}\n\n🎯 *Meta criada com sucesso!*"
 
                 elif data.get("action") == "chart":
-                    raw_data = await self.engine.transaction_repo.get_expenses_by_category()
+                    raw_data = (
+                        await self.engine.transaction_repo.get_expenses_by_category()
+                    )
 
                     if not raw_data:
                         return f"{clean_text}\n\n⚠️ *Não encontrei gastos para gerar o gráfico.*"
@@ -67,18 +71,27 @@ class AIController:
                     labels = [row[0] for row in raw_data]
                     values = [abs(row[1]) for row in raw_data]
                     # Cria o objeto Gráfico de Rosca
-                    fig = go.Figure(data=[go.Pie(labels=labels, values=values, hole=.4)])
+                    fig = go.Figure(
+                        data=[go.Pie(labels=labels, values=values, hole=0.4)]
+                    )
                     fig.update_layout(title_text="Distribuição de Gastos por Categoria")
                     # Envia o gráfico como um Elemento do Chainlit
                     elements = [cl.Plotly(name="gastos", figure=fig, display="inline")]
-                    await cl.Message(content="Aqui está a visualização dos seus gastos:", elements=elements).send()
+                    await cl.Message(
+                        content="Aqui está a visualização dos seus gastos:",
+                        elements=elements,
+                    ).send()
 
                     return f"{clean_text}\n\n📊 *Gráfico gerado com sucesso!*"
 
                 elif data.get("action") == "report":
                     mes = int(data.get("month"))
                     ano = int(data.get("year"))
-                    transactions = await self.engine.transaction_repo.get_monthly_transactions(mes, ano)
+                    transactions = (
+                        await self.engine.transaction_repo.get_monthly_transactions(
+                            mes, ano
+                        )
+                    )
                     if not transactions:
                         return f"{clean_text}\n\n⚠️ *Não encontrei transações em {mes}/{ano}.*"
 
@@ -95,11 +108,15 @@ class AIController:
                     report.append("**Detalhamento:**")
                     for t in transactions:
                         sinal = "+" if t.amount >= 0 else ""
-                        dt = t.created_at.strftime('%d/%m')
-                        report.append(f"- {dt}: {t.description} ({sinal}R$ {t.amount:.2f})")
+                        dt = t.created_at.strftime("%d/%m")
+                        report.append(
+                            f"- {dt}: {t.description} ({sinal}R$ {t.amount:.2f})"
+                        )
 
                     return f"{clean_text}\n\n" + "\n".join(report)
             except Exception as e:
                 # Se mesmo o repair falhar, avisa o usuário sem travar o app
-                return f"{response_text}\n\n⚠️ *Não consegui processar a ação. Erro: {str(e)}*"
+                return (
+                    f"{response_text}\n\n⚠️ *Não consegui processar a ação. Erro: {e!s}*"
+                )
         return response_text

@@ -1,11 +1,13 @@
+import logging
 import os
+import shutil
+import subprocess
 import sys
 import time
-import subprocess
+
 import requests
-import shutil
-from tqdm import tqdm
 from chainlit.cli import run_chainlit
+from tqdm import tqdm
 
 # CONFIGURAÇÕES
 OLLAMA_INSTALLER_URL = "https://ollama.com/download/OllamaSetup.exe"
@@ -22,24 +24,27 @@ def is_server_running():
     try:
         response = requests.get("http://localhost:11434", timeout=2)
         return response.status_code == 200
-    except Exception:
+    except requests.RequestException:
         return False
 
 
 def download_file(url, filename):
     """Baixa um arquivo com barra de progresso."""
     response = requests.get(url, stream=True)
-    total_size = int(response.headers.get('content-length', 0))
+    total_size = int(response.headers.get("content-length", 0))
     block_size = 1024
 
     print(f"⬇️ Baixando {filename} de fonte oficial...")
-    with open(filename, 'wb') as file, tqdm(
-        desc=filename,
-        total=total_size,
-        unit='iB',
-        unit_scale=True,
-        unit_divisor=1024,
-    ) as bar:
+    with (
+        open(filename, "wb") as file,
+        tqdm(
+            desc=filename,
+            total=total_size,
+            unit="iB",
+            unit_scale=True,
+            unit_divisor=1024,
+        ) as bar,
+    ):
         for data in response.iter_content(block_size):
             bar.update(len(data))
             file.write(data)
@@ -72,10 +77,15 @@ def install_ollama():
         input("Pressione Enter para sair...")
         sys.exit(1)
 
+    logger = logging.getLogger(__name__)
+
     try:
         os.remove(installer_name)
-    except Exception:
-        pass
+    except OSError:
+        logger.warning(
+            "Could not remove the installer.",
+            exc_info=True,
+        )
 
 
 def check_and_pull_model():
@@ -83,19 +93,32 @@ def check_and_pull_model():
     print(f"🧠 Verificando modelo de IA ({MODEL_NAME})...")
 
     try:
-        result = subprocess.run(["ollama", "list"], capture_output=True, text=True, encoding='utf-8')
+        result = subprocess.run(
+            ["ollama", "list"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
         if MODEL_NAME in result.stdout:
             print("✅ Modelo IA já está pronto.")
             return
     except Exception:
         pass
 
-    print(f"⚡ Baixando a Inteligência Artificial ({MODEL_NAME}). Isso pode demorar uns minutos...")
+    print(
+        f"⚡ Baixando a Inteligência Artificial ({MODEL_NAME}). Isso pode demorar uns minutos..."
+    )
     try:
-        process = subprocess.Popen(["ollama", "pull", MODEL_NAME], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen(
+            ["ollama", "pull", MODEL_NAME],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
         while True:
             output = process.stderr.readline()
-            if output == '' and process.poll() is not None:
+            if output == "" and process.poll() is not None:
                 break
             if output:
                 print(output.strip())
@@ -133,7 +156,7 @@ def main():
     os.environ["CHAINLIT_HEADLESS"] = "true"
     os.environ["CHAINLIT_PORT"] = "8000"
 
-    if getattr(sys, 'frozen', False):
+    if getattr(sys, "frozen", False):
         base_path = sys._MEIPASS
     else:
         base_path = os.path.dirname(os.path.abspath(__file__))

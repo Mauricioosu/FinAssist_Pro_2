@@ -1,16 +1,16 @@
-import sys
-import os
 import json
-import chainlit as cl
+import os
+import sys
+
 import aiofiles
+import chainlit as cl
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.abspath(os.path.join(current_dir, ".."))
 sys.path.append(root_dir)
 
-from src.core.database import get_db, init_db
 from src.ai.controller import AIController
-
+from src.core.database import get_db, init_db
 
 DATA_DIR = os.path.join(root_dir, "data")
 PROFILE_PATH = os.path.join(DATA_DIR, "perfil_investidor.json")
@@ -57,16 +57,24 @@ async def start():
         break
 
     if not nome_usuario:
-        await cl.Message(content="👋 Olá! Bem-vindo ao **FinAssist Pro 2**.\nSou seu mentor financeiro pessoal e 100% offline.").send()
-        res = await cl.AskUserMessage(content="Como você gostaria de ser chamado?", timeout=60).send()
+        await cl.Message(
+            content="👋 Olá! Bem-vindo ao **FinAssist Pro 2**.\nSou seu mentor financeiro pessoal e 100% offline."
+        ).send()
+        res = await cl.AskUserMessage(
+            content="Como você gostaria de ser chamado?", timeout=60
+        ).send()
         if res:
             nome_usuario = res.get("output", "Investidor")
             await save_profile_name(nome_usuario)
-            await cl.Message(content=f"Prazer, **{nome_usuario}**! Configurando seu banco de dados seguro...").send()
+            await cl.Message(
+                content=f"Prazer, **{nome_usuario}**! Configurando seu banco de dados seguro..."
+            ).send()
     else:
         await cl.Message(content=f"👋 Bem-vindo de volta, **{nome_usuario}**!").send()
 
-    await cl.Message(content=f"O sistema está pronto para uso! 🚀\n\n*Pode falar: 'Gastei 50 no Uber' ou 'Relatório de Janeiro'*").send()
+    await cl.Message(
+        content="O sistema está pronto para uso! 🚀\n\n*Pode falar: 'Gastei 50 no Uber' ou 'Relatório de Janeiro'*"
+    ).send()
 
 
 @cl.on_message

@@ -1,5 +1,7 @@
-import flet as ft
 import asyncio
+
+import flet as ft
+
 # Importa do pacote src que está na mesma pasta
 from src.ai.controller import AIController
 from src.core.database import get_db, init_db
@@ -61,7 +63,7 @@ async def main(page: ft.Page):
         filled=True,
         expand=True,
         border_radius=20,
-        on_submit=lambda e: asyncio.create_task(send_message(e))
+        on_submit=lambda e: asyncio.create_task(send_message(e)),
     )
 
     # Função para adicionar mensagem na tela
@@ -83,23 +85,24 @@ async def main(page: ft.Page):
         # ATUALIZADO 'border_radius' para a nova sintaxe
         bubble = ft.Container(
             content=ft.Markdown(
-                text,
-                selectable=True,
-                extension_set=ft.MarkdownExtensionSet.GITHUB_WEB
+                text, selectable=True, extension_set=ft.MarkdownExtensionSet.GITHUB_WEB
             ),
             bgcolor=USER_COLOR if is_user else AI_COLOR,
             padding=15,
             border_radius=ft.BorderRadius(
-                top_left=15, top_right=15,
+                top_left=15,
+                top_right=15,
                 bottom_left=15 if is_user else 0,
-                bottom_right=0 if is_user else 15
-            )
+                bottom_right=0 if is_user else 15,
+            ),
         )
 
         # Linha de alinhamento
         row = ft.Row(
             controls=[bubble, avatar] if is_user else [avatar, bubble],
-            alignment=ft.MainAxisAlignment.END if is_user else ft.MainAxisAlignment.START,
+            alignment=ft.MainAxisAlignment.END
+            if is_user
+            else ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
 
@@ -120,10 +123,12 @@ async def main(page: ft.Page):
         add_message(text, "user")
 
         # 2. Indicador de "Pensando..."
-        typing_indicator = ft.Row([
-            ft.ProgressRing(width=16, height=16, stroke_width=2),
-            ft.Text(" Analisando...", size=12, color="grey")
-        ])
+        typing_indicator = ft.Row(
+            [
+                ft.ProgressRing(width=16, height=16, stroke_width=2),
+                ft.Text(" Analisando...", size=12, color="grey"),
+            ]
+        )
         chat_view.controls.append(typing_indicator)
         page.update()
 
@@ -145,7 +150,7 @@ async def main(page: ft.Page):
     send_btn = ft.IconButton(
         icon="send",
         icon_color="blue",
-        on_click=lambda e: asyncio.create_task(send_message(e))
+        on_click=lambda e: asyncio.create_task(send_message(e)),
     )
 
     # Layout
@@ -153,16 +158,17 @@ async def main(page: ft.Page):
         content=ft.Row([user_input, send_btn]),
         padding=10,
         bgcolor=CHAT_BG,
-        border_radius=20
+        border_radius=20,
     )
 
-    page.add(
-        ft.Container(content=chat_view, expand=True, padding=10),
-        input_area
-    )
+    page.add(ft.Container(content=chat_view, expand=True, padding=10), input_area)
 
     # Mensagem de Boas-vindas
-    add_message("👋 **Olá! Sou o FinAssist Pro (Desktop).**\n\nPosso registrar transações e tirar dúvidas.\n\nExperimente: *'Gastei 30 no almoço'*", "ai")
+    add_message(
+        "👋 **Olá! Sou o FinAssist Pro (Desktop).**\n\nPosso registrar transações e tirar dúvidas.\n\nExperimente: *'Gastei 30 no almoço'*",
+        "ai",
+    )
+
 
 if __name__ == "__main__":
     # Sintaxe compatível com versão nova

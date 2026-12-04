@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+
 from src.models.goal import GoalModel
 
 
@@ -7,11 +8,14 @@ class GoalRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, description: str, target_amount: float, deadline: str = None) -> GoalModel:
+    async def create(
+        self,
+        description: str,
+        target_amount: float,
+        deadline: str | None = None,
+    ) -> GoalModel:
         new_goal = GoalModel(
-            description=description,
-            target_amount=target_amount,
-            deadline=deadline
+            description=description, target_amount=target_amount, deadline=deadline
         )
         self.db.add(new_goal)
         await self.db.commit()

@@ -1,6 +1,7 @@
+from sqlalchemy import extract, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, extract
+
 from src.models.transaction import TransactionModel
 
 
@@ -8,12 +9,12 @@ class TransactionRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, description: str, amount: float, category: str = "Geral") -> TransactionModel:
+    async def create(
+        self, description: str, amount: float, category: str = "Geral"
+    ) -> TransactionModel:
         """Cria uma nova transação e salva no banco."""
         transaction = TransactionModel(
-            description=description,
-            amount=amount,
-            category=category
+            description=description, amount=amount, category=category
         )
         self.db.add(transaction)
         await self.db.commit()
@@ -22,7 +23,9 @@ class TransactionRepository:
 
     async def get_recent(self, limit: int = 15):
         """Busca as últimas X transações para contexto da IA."""
-        query = select(TransactionModel).order_by(TransactionModel.id.desc()).limit(limit)
+        query = (
+            select(TransactionModel).order_by(TransactionModel.id.desc()).limit(limit)
+        )
         result = await self.db.execute(query)
         return result.scalars().all()
 
@@ -39,12 +42,16 @@ class TransactionRepository:
         Usado no resumo do Dashboard.
         """
         # Soma Ganhos (> 0)
-        query_in = select(func.sum(TransactionModel.amount)).where(TransactionModel.amount > 0)
+        query_in = select(func.sum(TransactionModel.amount)).where(
+            TransactionModel.amount > 0
+        )
         result_in = await self.db.execute(query_in)
         income = result_in.scalar() or 0.0
 
         # Soma Gastos (< 0)
-        query_out = select(func.sum(TransactionModel.amount)).where(TransactionModel.amount < 0)
+        query_out = select(func.sum(TransactionModel.amount)).where(
+            TransactionModel.amount < 0
+        )
         result_out = await self.db.execute(query_out)
         expense = result_out.scalar() or 0.0
 
@@ -69,8 +76,8 @@ class TransactionRepository:
         query = (
             select(TransactionModel)
             .where(
-                extract('month', TransactionModel.created_at) == month,
-                extract('year', TransactionModel.created_at) == year
+                extract("month", TransactionModel.created_at) == month,
+                extract("year", TransactionModel.created_at) == year,
             )
             .order_by(TransactionModel.created_at.asc())
         )

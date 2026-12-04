@@ -1,6 +1,6 @@
 import httpx
-from src.config import settings
 
+from src.config import settings
 
 http_client = httpx.AsyncClient(timeout=60.0)
 
@@ -16,11 +16,8 @@ class OllamaProvider:
             "model": self.model,
             "prompt": prompt_completo,
             "stream": False,
-            "options": {
-                "temperature": settings.OLLAMA_TEMPERATURE,
-                "num_ctx": 4096
-            },
-            "keep_alive": "5m"
+            "options": {"temperature": settings.OLLAMA_TEMPERATURE, "num_ctx": 4096},
+            "keep_alive": "5m",
         }
 
         try:
