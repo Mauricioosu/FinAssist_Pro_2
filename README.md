@@ -245,16 +245,6 @@ This project is licensed under the Apache License 2.0.
 
 See the LICENSE file for further details.
 
-## Author
-
-**Maurício Rafael de Souza Osuna**
-
-Software Engineering Student | Python Developer
-
-GitHub: https://github.com/Mauricioosu
-
----
-
 Developed as a software engineering portfolio project combining artificial intelligence, financial management, and modern Python development practices.
 
 Developed by Maurício Rafael de Souza Osuna
