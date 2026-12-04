@@ -1,10 +1,13 @@
 import asyncio
+import logging
 
 import flet as ft
 
 # Importa do pacote src que está na mesma pasta
 from src.ai.controller import AIController
 from src.core.database import get_db, init_db
+
+logger = logging.getLogger(__name__)
 
 # Configuração de cores
 BG_COLOR = "#101216"
@@ -133,10 +136,28 @@ async def main(page: ft.Page):
         page.update()
 
         # 3. Chama a IA
+
         try:
-            response = await controller.process_query(text)
-        except Exception as err:
-            response = f"❌ Erro na IA: {err}"
+            result = await controller.process_query(text)
+            response = result.text
+
+            if result.chart is not None:
+                chart = result.chart
+
+                details = "\n".join(
+                    f"- {label}: R$ {value:.2f}"
+                    for label, value in zip(
+                        chart.labels,
+                        chart.values,
+                        strict=True,
+                    )
+                )
+
+                response += f"\n\n**{chart.title}**\n\n{details}"
+
+        except Exception:
+            logger.exception("Desktop message processing failed.")
+            response = "❌ Não foi possível processar sua mensagem."
 
         # 4. Remove loading e mostra resposta
         chat_view.controls.remove(typing_indicator)

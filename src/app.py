@@ -1,9 +1,13 @@
 import json
+import logging
 import os
 import sys
 
 import aiofiles
 import chainlit as cl
+import plotly.graph_objects as go
+
+logger = logging.getLogger(__name__)
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.abspath(os.path.join(current_dir, ".."))
@@ -16,22 +20,35 @@ DATA_DIR = os.path.join(root_dir, "data")
 PROFILE_PATH = os.path.join(DATA_DIR, "perfil_investidor.json")
 
 
-async def load_profile_name():
-    """
-    Lê o nome do usuário do arquivo JSON de forma 100% assíncrona.
-    Isso evita bloquear o event loop durante a leitura do disco.
-    """
-    if os.path.exists(PROFILE_PATH):
-        try:
-            # Refatorado: Uso de aiofiles para leitura não bloqueante
-            async with aiofiles.open(PROFILE_PATH, "r", encoding="utf-8") as f:
-                content = await f.read()
-                data = json.loads(content)
-                return data.get("nome", "Investidor")
-        except Exception:
-            # Em caso de erro de leitura ou JSON inválido, retorna padrão
+async def load_profile_name() -> str | None:
+    """Load the user's profile name asynchronously."""
+
+    if not os.path.exists(PROFILE_PATH):
+        return None
+
+    try:
+        async with aiofiles.open(
+            PROFILE_PATH,
+            "r",
+            encoding="utf-8",
+        ) as file:
+            content = await file.read()
+
+        data = json.loads(content)
+
+        if not isinstance(data, dict):
             return "Investidor"
-    return None
+
+        name = data.get("nome")
+
+        if isinstance(name, str) and name.strip():
+            return name
+
+        return "Investidor"
+
+    except (OSError, ValueError):
+        logger.warning("Could not load the user profile.")
+        return "Investidor"
 
 
 async def save_profile_name(nome):
@@ -78,12 +95,41 @@ async def start():
 
 
 @cl.on_message
-async def main(message: cl.Message):
+async def main(message: cl.Message) -> None:
+    """Process messages and render structured AI responses."""
+
     async for session in get_db():
         controller = AIController(session)
+
         msg = cl.Message(content="")
         await msg.send()
+
         response = await controller.process_query(message.content)
-        msg.content = response
+
+        msg.content = response.text
+
+        if response.chart is not None:
+            chart = response.chart
+
+            figure = go.Figure(
+                data=[
+                    go.Pie(
+                        labels=chart.labels,
+                        values=chart.values,
+                        hole=0.4,
+                    )
+                ]
+            )
+
+            figure.update_layout(title_text=chart.title)
+
+            msg.elements = [
+                cl.Plotly(
+                    name="expenses",
+                    figure=figure,
+                    display="inline",
+                )
+            ]
+
         await msg.update()
         break
