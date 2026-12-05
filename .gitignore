@@ -52,3 +52,17 @@ dist/
 
 # PEP8  
 .flake8
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Code quality tools
+.ruff_cache/
+
+# Python cache
+__pycache__/
+*.py[cod]
