@@ -6,6 +6,7 @@ from json_repair import repair_json
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.ai.protocols import AIProvider
 from src.ai.provider import OllamaProvider
 from src.config import settings
 from src.schemas.ai_response import AIResponse, ChartData
@@ -17,9 +18,21 @@ logger = logging.getLogger(__name__)
 class AIController:
     """Coordinate AI responses and financial operations."""
 
-    def __init__(self, session: AsyncSession) -> None:
-        self.engine = FinanceEngine(session)
-        self.provider = OllamaProvider()
+    def __init__(
+        self,
+        session: AsyncSession | None = None,
+        *,
+        provider: AIProvider | None = None,
+        engine: FinanceEngine | None = None,
+    ) -> None:
+        if engine is None:
+            if session is None:
+                raise ValueError("A database session or finance engine is required.")
+
+            engine = FinanceEngine(session)
+
+        self.engine = engine
+        self.provider = provider if provider is not None else OllamaProvider()
         self.system_prompt = settings.SYSTEM_PROMPT
 
     async def process_query(self, user_query: str) -> AIResponse:
