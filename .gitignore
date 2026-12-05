@@ -1,10 +1,12 @@
-# PYTHON
-**/__pycache__/
+
+# Python bytecode and cache
+__pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
+
+# Build and distribution
 build/
 develop-eggs/
 dist/
@@ -21,34 +23,55 @@ wheels/
 .installed.cfg
 *.egg
 
-# AMBIENTE VIRTUAL
+# Virtual environments
 .venv/
 venv/
+env/
 ENV/
 
-# DADOS
+# Local data and databases
 data/
 *.db
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
 .files/
 
-# ARQUIVOS DE LOG E CONFIGURAÇÃO LOCAL
-*.log
+# Environment variables and secrets
 .env
-.DS_Store
+.env.*
+!.env.example
 
-# CHAINLIT
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Chainlit local configuration
 .chainlit/
 chainlit.md
 
-# PYINSTALLER
-build/
-dist/
+# PyInstaller
 *.spec
 
-# IDEs
+# IDEs and editors
 .vscode/
 .idea/
 
-# PEP8  
-.flake8
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Code quality and static analysis
+.ruff_cache/
+.mypy_cache/
+
+# Temporary downloads
+*.part
+OllamaSetup.exe

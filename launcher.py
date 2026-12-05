@@ -1,146 +1,268 @@
+import logging
 import os
+import platform
+import shutil
+import subprocess
 import sys
 import time
-import subprocess
-import requests
-import shutil
-from tqdm import tqdm
-from chainlit.cli import run_chainlit
+from pathlib import Path
 
-# CONFIGURAÇÕES
+import requests
+from tqdm import tqdm
+
+logger = logging.getLogger(__name__)
+
 OLLAMA_INSTALLER_URL = "https://ollama.com/download/OllamaSetup.exe"
+OLLAMA_URL = "http://localhost:11434"
 MODEL_NAME = "llama3:8b"
 
+SERVER_START_TIMEOUT = 30
+DOWNLOAD_TIMEOUT = (10, 60)
 
-def is_ollama_installed():
-    """Verifica se o comando 'ollama' existe no sistema."""
+
+def is_ollama_installed() -> bool:
+    """Check whether Ollama is available in the system PATH."""
     return shutil.which("ollama") is not None
 
 
-def is_server_running():
-    """Tenta conectar no servidor local do Ollama."""
+def is_server_running() -> bool:
+    """Check whether the local Ollama server is available."""
     try:
-        response = requests.get("http://localhost:11434", timeout=2)
+        response = requests.get(OLLAMA_URL, timeout=2)
         return response.status_code == 200
-    except Exception:
+
+    except requests.RequestException:
         return False
 
 
-def download_file(url, filename):
-    """Baixa um arquivo com barra de progresso."""
-    response = requests.get(url, stream=True)
-    total_size = int(response.headers.get('content-length', 0))
-    block_size = 1024
-
-    print(f"⬇️ Baixando {filename} de fonte oficial...")
-    with open(filename, 'wb') as file, tqdm(
-        desc=filename,
-        total=total_size,
-        unit='iB',
-        unit_scale=True,
-        unit_divisor=1024,
-    ) as bar:
-        for data in response.iter_content(block_size):
-            bar.update(len(data))
-            file.write(data)
-
-
-def install_ollama():
-    """Baixa e inicia o instalador do Ollama."""
-    installer_name = "OllamaSetup.exe"
-
-    if not os.path.exists(installer_name):
-        try:
-            download_file(OLLAMA_INSTALLER_URL, installer_name)
-        except Exception as e:
-            print(f"❌ Erro ao baixar Ollama: {e}")
-            input("Pressione Enter para sair...")
-            sys.exit(1)
-
-    print("\n🚀 Iniciando instalador do Ollama...")
-    print("⚠️ POR FAVOR, complete a instalação na janela que abrir e depois volte aqui!")
-
-    # Roda o instalador e espera
-    subprocess.run([installer_name], check=True)
-
-    print("⏳ Verificando instalação...")
-    time.sleep(5)
-
-    if not is_ollama_installed():
-        print("❌ Parece que o Ollama não foi instalado ou o PC precisa reiniciar.")
-        print("Tente reiniciar o computador e abrir este programa novamente.")
-        input("Pressione Enter para sair...")
-        sys.exit(1)
+def download_file(url: str, destination: Path) -> None:
+    """Download a file with progress tracking and HTTP validation."""
+    temporary_file = destination.with_suffix(destination.suffix + ".part")
 
     try:
-        os.remove(installer_name)
-    except Exception:
-        pass
+        with requests.get(
+            url,
+            stream=True,
+            timeout=DOWNLOAD_TIMEOUT,
+        ) as response:
+            response.raise_for_status()
+
+            total_size = int(response.headers.get("content-length", 0))
+
+            with (
+                temporary_file.open("wb") as file,
+                tqdm(
+                    desc=destination.name,
+                    total=total_size,
+                    unit="B",
+                    unit_scale=True,
+                    unit_divisor=1024,
+                ) as progress,
+            ):
+                for chunk in response.iter_content(chunk_size=8192):
+                    if chunk:
+                        file.write(chunk)
+                        progress.update(len(chunk))
+
+        temporary_file.replace(destination)
+
+    finally:
+        temporary_file.unlink(missing_ok=True)
 
 
-def check_and_pull_model():
-    """Garante que o modelo de IA esteja baixado."""
+def install_ollama() -> None:
+    """Install Ollama on Windows or provide installation guidance."""
+    if platform.system() != "Windows":
+        print("❌ Ollama não está instalado.")
+        print("Instale utilizando as instruções oficiais:")
+        print("https://ollama.com/download")
+        sys.exit(1)
+
+    installer = Path("OllamaSetup.exe").resolve()
+
+    try:
+        print("⬇️ Baixando instalador oficial do Ollama...")
+
+        download_file(
+            OLLAMA_INSTALLER_URL,
+            installer,
+        )
+
+        print("🚀 Iniciando instalador do Ollama...")
+
+        subprocess.run(
+            [str(installer)],
+            check=True,
+        )
+
+        if not is_ollama_installed():
+            print("⚠️ Ollama ainda não está disponível no PATH.")
+            print("Reabra o terminal após concluir a instalação.")
+            sys.exit(1)
+
+    except (
+        requests.RequestException,
+        OSError,
+        ValueError,
+        subprocess.SubprocessError,
+    ):
+        logger.exception("Ollama installation failed.")
+        sys.exit(1)
+
+    finally:
+        try:
+            installer.unlink(missing_ok=True)
+
+        except OSError:
+            logger.warning(
+                "Could not remove the installer.",
+                exc_info=True,
+            )
+
+
+def start_ollama_server() -> None:
+    """Start Ollama and wait until the server becomes available."""
+    if is_server_running():
+        print("✅ Servidor Ollama já está ativo.")
+        return
+
+    print("🔄 Iniciando servidor Ollama...")
+
+    creation_flags = (
+        subprocess.CREATE_NO_WINDOW if platform.system() == "Windows" else 0
+    )
+
+    try:
+        subprocess.Popen(
+            ["ollama", "serve"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creation_flags,
+        )
+
+    except OSError:
+        logger.exception("Could not start the Ollama server.")
+        sys.exit(1)
+
+    deadline = time.monotonic() + SERVER_START_TIMEOUT
+
+    while time.monotonic() < deadline:
+        if is_server_running():
+            print("✅ Servidor Ollama iniciado.")
+            return
+
+        time.sleep(1)
+
+    logger.error("Ollama server startup timed out.")
+    sys.exit(1)
+
+
+def check_and_pull_model() -> None:
+    """Ensure that the required AI model is installed."""
     print(f"🧠 Verificando modelo de IA ({MODEL_NAME})...")
 
     try:
-        result = subprocess.run(["ollama", "list"], capture_output=True, text=True, encoding='utf-8')
-        if MODEL_NAME in result.stdout:
-            print("✅ Modelo IA já está pronto.")
-            return
-    except Exception:
-        pass
+        result = subprocess.run(
+            ["ollama", "list"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+            timeout=30,
+        )
 
-    print(f"⚡ Baixando a Inteligência Artificial ({MODEL_NAME}). Isso pode demorar uns minutos...")
+        installed_models = {
+            line.split()[0] for line in result.stdout.splitlines()[1:] if line.strip()
+        }
+
+    except (
+        OSError,
+        UnicodeError,
+        subprocess.SubprocessError,
+    ):
+        logger.exception("Could not list installed Ollama models.")
+        sys.exit(1)
+
+    if MODEL_NAME in installed_models:
+        print("✅ Modelo IA já está pronto.")
+        return
+
+    print(f"⬇️ Baixando modelo {MODEL_NAME}...")
+
     try:
-        process = subprocess.Popen(["ollama", "pull", MODEL_NAME], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        while True:
-            output = process.stderr.readline()
-            if output == '' and process.poll() is not None:
-                break
-            if output:
-                print(output.strip())
+        subprocess.run(
+            ["ollama", "pull", MODEL_NAME],
+            check=True,
+        )
+
         print("✅ Download da IA concluído!")
-    except Exception as e:
-        print(f"❌ Erro ao baixar modelo: {e}")
-        input("Pressione Enter para sair...")
+
+    except (
+        OSError,
+        subprocess.SubprocessError,
+    ):
+        logger.exception("Could not download the AI model.")
         sys.exit(1)
 
 
-def main():
-    print("==========================================")
-    print("   💰 BEM-VINDO AO FINASSIST PRO 2 💰")
-    print("==========================================\n")
+def launch_chainlit() -> None:
+    """Launch the FinAssist web interface."""
+    base_path = Path(__file__).resolve().parent
+    target_app = base_path / "src" / "app.py"
 
-    # Verifica Instalação do Ollama
-    if not is_ollama_installed():
-        print("⚠️ O motor de IA (Ollama) não foi encontrado.")
-        print("Vamos instalá-lo automaticamente para você.")
-        install_ollama()
+    if not target_app.is_file():
+        logger.error("Application file not found: %s", target_app)
+        sys.exit(1)
 
-    # Garante que o servidor esteja rodando
-    if not is_server_running():
-        print("🔄 Iniciando servidor de IA em background...")
-        subprocess.Popen(["ollama", "serve"], creationflags=subprocess.CREATE_NO_WINDOW)
-        time.sleep(5)
-
-    # Verifica e Baixa o Modelo (Llama 3)
-    check_and_pull_model()
-
-    # Inicia o App
-    print("\n🌟 TUDO PRONTO! Abrindo seu Assistente Financeiro...")
-
-    # Configurações do Chainlit
     os.environ["CHAINLIT_HEADLESS"] = "true"
     os.environ["CHAINLIT_PORT"] = "8000"
 
-    if getattr(sys, 'frozen', False):
-        base_path = sys._MEIPASS
-    else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
+    try:
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "chainlit",
+                "run",
+                str(target_app),
+                "--headless",
+                "--port",
+                "8000",
+            ],
+            check=True,
+        )
 
-    target_app = os.path.join(base_path, "src", "app.py")
-    sys.argv = ["chainlit", "run", target_app]
-    run_chainlit(sys.argv[0])
+    except KeyboardInterrupt:
+        logger.info("Application stopped by the user.")
+
+    except (
+        OSError,
+        subprocess.SubprocessError,
+    ):
+        logger.exception("Could not launch FinAssist.")
+        sys.exit(1)
+
+
+def main() -> None:
+    """Initialize dependencies and launch FinAssist Pro 2."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
+
+    print("=" * 45)
+    print("   💰 BEM-VINDO AO FINASSIST PRO 2 💰")
+    print("=" * 45)
+
+    if not is_ollama_installed():
+        install_ollama()
+
+    start_ollama_server()
+    check_and_pull_model()
+
+    print("\n🌟 TUDO PRONTO! Abrindo seu Assistente Financeiro...")
+
+    launch_chainlit()
 
 
 if __name__ == "__main__":
