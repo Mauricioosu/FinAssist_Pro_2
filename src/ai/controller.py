@@ -73,7 +73,7 @@ class AIController:
             )
 
             if not isinstance(data, dict):
-                raise ValueError("Invalid action payload.")
+                raise TypeError("Invalid action payload.")
 
             action = data.get("action")
 
@@ -109,7 +109,7 @@ class AIController:
         """Validate a numeric financial amount."""
 
         if isinstance(value, bool):
-            raise ValueError("Boolean amounts are not supported.")
+            raise TypeError("Boolean amounts are not supported.")
 
         amount = float(value)
 
