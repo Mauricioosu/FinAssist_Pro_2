@@ -2,10 +2,11 @@ import asyncio
 import logging
 
 import flet as ft
+from sqlalchemy.exc import SQLAlchemyError
 
 # Importa do pacote src que está na mesma pasta
 from src.ai.controller import AIController
-from src.core.database import get_db, init_db
+from src.core.database import get_session, init_db
 
 logger = logging.getLogger(__name__)
 
@@ -22,28 +23,32 @@ async def main(page: ft.Page):
     page.bgcolor = BG_COLOR
     page.padding = 20
 
-    # Inicializa Banco de Dados
-    await init_db()
-
-    # Prepara o Controlador de IA
+    # Initialize the controller with a database session
     try:
-        ai_session_gen = get_db()
-        session = await anext(ai_session_gen)
-        controller = AIController(session)
-    except Exception as e:
-        page.add(ft.Text(f"Erro ao conectar banco: {e}", color="red"))
-        return
+        await init_db()
+    except SQLAlchemyError:
+        logger.error("Database initialization failed.")
+        page.add(
+            ft.Text(
+                "Não foi possível inicializar o banco de dados.",
+                color="red",
+            )
+        )
+    return
 
     # --- AQUECIMENTO DA IA ---
     loading_text = ft.Text("🔥 Aquecendo motores da IA... aguarde.", color="orange")
     page.add(loading_text)
     page.update()
 
-    # Faz o aquecimento (Protegido contra falhas)
+    # warmup the AI model in a separate async context
     try:
-        await controller.warm_up()
-    except Exception:
-        pass
+        async with get_session() as session:
+            controller = AIController(session)
+            await controller.warm_up()
+
+    except SQLAlchemyError:
+        logger.warning("AI warm-up session failed.")
 
     page.remove(loading_text)
 
@@ -135,10 +140,13 @@ async def main(page: ft.Page):
         chat_view.controls.append(typing_indicator)
         page.update()
 
-        # 3. Chama a IA
+        # 3. call the AI controller to process the message
 
         try:
-            result = await controller.process_query(text)
+            async with get_session() as session:
+                controller = AIController(session)
+                result = await controller.process_query(text)
+
             response = result.text
 
             if result.chart is not None:
@@ -158,6 +166,15 @@ async def main(page: ft.Page):
         except Exception:
             logger.exception("Desktop message processing failed.")
             response = "❌ Não foi possível processar sua mensagem."
+
+        finally:
+            chat_view.controls.remove(typing_indicator)
+            user_input.disabled = False
+            page.update()
+
+        add_message(response, "ai")
+        user_input.focus()
+        page.update()
 
         # 4. Remove loading e mostra resposta
         chat_view.controls.remove(typing_indicator)

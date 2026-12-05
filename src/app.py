@@ -14,7 +14,7 @@ root_dir = os.path.abspath(os.path.join(current_dir, ".."))
 sys.path.append(root_dir)
 
 from src.ai.controller import AIController
-from src.core.database import get_db, init_db
+from src.core.database import get_session, init_db
 
 DATA_DIR = os.path.join(root_dir, "data")
 PROFILE_PATH = os.path.join(DATA_DIR, "perfil_investidor.json")
@@ -68,10 +68,9 @@ async def start():
 
     nome_usuario = await load_profile_name()
 
-    async for session in get_db():
+    async with get_session() as session:
         controller = AIController(session)
         await controller.warm_up()
-        break
 
     if not nome_usuario:
         await cl.Message(
@@ -98,7 +97,7 @@ async def start():
 async def main(message: cl.Message) -> None:
     """Process messages and render structured AI responses."""
 
-    async for session in get_db():
+    async with get_session() as session:
         controller = AIController(session)
 
         msg = cl.Message(content="")
@@ -132,4 +131,3 @@ async def main(message: cl.Message) -> None:
             ]
 
         await msg.update()
-        break
