@@ -1,4 +1,3 @@
-import asyncio
 import logging
 
 import flet as ft
@@ -6,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 # Importa do pacote src que está na mesma pasta
 from src.ai.controller import AIController
-from src.core.database import get_session, init_db
+from src.core.database import close_db, get_session, init_db
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +33,8 @@ async def main(page: ft.Page):
                 color="red",
             )
         )
-    return
+        return
 
-    # --- AQUECIMENTO DA IA ---
     loading_text = ft.Text("🔥 Aquecendo motores da IA... aguarde.", color="orange")
     page.add(loading_text)
     page.update()
@@ -71,7 +69,6 @@ async def main(page: ft.Page):
         filled=True,
         expand=True,
         border_radius=20,
-        on_submit=lambda e: asyncio.create_task(send_message(e)),
     )
 
     # Função para adicionar mensagem na tela
@@ -116,6 +113,16 @@ async def main(page: ft.Page):
 
         chat_view.controls.append(row)
         page.update()
+
+    async def on_disconnect(e):
+        try:
+            await close_db()
+            logger.info("Database resources released successfully.")
+
+        except SQLAlchemyError:
+            logger.exception("Failed to release database resources.")
+
+    page.on_disconnect = on_disconnect
 
     # Lógica de Envio
     async def send_message(e):
@@ -173,22 +180,16 @@ async def main(page: ft.Page):
             page.update()
 
         add_message(response, "ai")
-        user_input.focus()
+        await user_input.focus()
         page.update()
 
-        # 4. Remove loading e mostra resposta
-        chat_view.controls.remove(typing_indicator)
-        add_message(response, "ai")
-
-        user_input.disabled = False
-        user_input.focus()
-        page.update()
+    user_input.on_submit = send_message
 
     # Botão de enviar
     send_btn = ft.IconButton(
         icon="send",
         icon_color="blue",
-        on_click=lambda e: asyncio.create_task(send_message(e)),
+        on_click=send_message,
     )
 
     # Layout
@@ -209,5 +210,4 @@ async def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    # Sintaxe compatível com versão nova
-    ft.app(target=main)
+    ft.run(main)
