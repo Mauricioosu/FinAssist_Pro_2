@@ -1,3 +1,4 @@
+
 import logging
 
 import httpx
@@ -48,35 +49,35 @@ class OllamaProvider:
 
                 if not isinstance(data, dict):
                     logger.error("Unexpected Ollama response format.")
-                    return "Erro: formato de resposta inválido."
+                    return "Error: invalid response format."
 
                 generated_text = data.get("response")
 
                 if not isinstance(generated_text, str):
                     logger.error("Missing or invalid Ollama response field.")
-                    return "Erro: resposta inválida do modelo."
+                    return "Error: invalid model response."
 
                 return generated_text
 
         except httpx.TimeoutException:
             logger.warning("Ollama request timed out.")
-            return "Erro: tempo limite de resposta da IA excedido."
+            return "Error: AI response timed out."
 
         except httpx.ConnectError:
             logger.error("Could not connect to the Ollama API.")
-            return "Erro: não foi possível conectar ao Ollama."
+            return "Error: could not connect to Ollama."
 
         except httpx.HTTPStatusError as exc:
             logger.error(
                 "Ollama returned HTTP status %s.",
                 exc.response.status_code,
             )
-            return f"Erro Ollama: {exc.response.status_code}"
+            return f"Ollama error: {exc.response.status_code}"
 
         except httpx.RequestError:
             logger.exception("Ollama request failed.")
-            return "Erro na comunicação com o Ollama."
+            return "Error communicating with Ollama."
 
         except ValueError:
             logger.exception("Invalid JSON received from Ollama.")
-            return "Erro: resposta inválida da API."
+            return "Error: invalid API response."

@@ -127,7 +127,7 @@ async def test_request_timeout(provider, mock_http):
 
     result = await provider.generate("System", "Question")
 
-    assert result == ("Erro: tempo limite de resposta da IA excedido.")
+    assert result == ("Error: AI response timed out.")
 
 
 @pytest.mark.asyncio
@@ -144,7 +144,7 @@ async def test_connection_error(provider, mock_http):
 
     result = await provider.generate("System", "Question")
 
-    assert result == ("Erro: não foi possível conectar ao Ollama.")
+    assert result == ("Error: could not connect to Ollama.")
 
 
 @pytest.mark.asyncio
@@ -166,7 +166,7 @@ async def test_http_status_error(
 
     result = await provider.generate("System", "Question")
 
-    assert result == f"Erro Ollama: {status_code}"
+    assert result == f"Ollama error: {status_code}"
 
 
 @pytest.mark.asyncio
@@ -186,7 +186,7 @@ async def test_invalid_json(provider, mock_http):
 
     result = await provider.generate("System", "Question")
 
-    assert result == "Erro: resposta inválida da API."
+    assert result == "Error: invalid API response."
 
 
 @pytest.mark.asyncio
@@ -218,7 +218,7 @@ async def test_invalid_response_format(
 
     result = await provider.generate("System", "Question")
 
-    assert result == "Erro: formato de resposta inválido."
+    assert result == "Error: invalid response format."
 
 
 @pytest.mark.asyncio
@@ -235,7 +235,7 @@ async def test_missing_response_field(provider, mock_http):
 
     result = await provider.generate("System", "Question")
 
-    assert result == "Erro: resposta inválida do modelo."
+    assert result == "Error: invalid model response."
 
 
 @pytest.mark.asyncio
@@ -266,7 +266,7 @@ async def test_invalid_response_field_type(
 
     result = await provider.generate("System", "Question")
 
-    assert result == "Erro: resposta inválida do modelo."
+    assert result == "Error: invalid model response."
 
 
 @pytest.mark.asyncio
@@ -283,4 +283,4 @@ async def test_generic_request_error(provider, mock_http):
 
     result = await provider.generate("System", "Question")
 
-    assert result == "Erro na comunicação com o Ollama."
+    assert result == "Error communicating with Ollama."
