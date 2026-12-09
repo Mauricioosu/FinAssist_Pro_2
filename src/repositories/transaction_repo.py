@@ -12,7 +12,7 @@ class TransactionRepository:
     async def create(
         self, description: str, amount: float, category: str = "Geral"
     ) -> TransactionModel:
-        """Cria uma nova transação e salva no banco."""
+        """Create a new transaction and save it to the datebase."""
         transaction = TransactionModel(
             description=description, amount=amount, category=category
         )
@@ -22,7 +22,7 @@ class TransactionRepository:
         return transaction
 
     async def get_recent(self, limit: int = 15):
-        """Busca as últimas X transações para contexto da IA."""
+        """Retrieve recent transactions for the AI context."""
         query = (
             select(TransactionModel).order_by(TransactionModel.id.desc()).limit(limit)
         )
@@ -30,25 +30,22 @@ class TransactionRepository:
         return result.scalars().all()
 
     async def get_balance(self) -> float:
-        """Calcula o saldo total somando todas as transações."""
+        """Calculate the total balance by summing all transaction amounts."""
         query = select(func.sum(TransactionModel.amount))
         result = await self.db.execute(query)
         balance = result.scalar()
         return balance if balance else 0.0
 
     async def get_totals(self):
-        """
-        Retorna tupla (Total Ganhos, Total Gastos).
-        Usado no resumo do Dashboard.
-        """
-        # Soma Ganhos (> 0)
+        """Return total income and expenses for the dashboard sumarry."""
+        # some gains (> 0)
         query_in = select(func.sum(TransactionModel.amount)).where(
             TransactionModel.amount > 0
         )
         result_in = await self.db.execute(query_in)
         income = result_in.scalar() or 0.0
 
-        # Soma Gastos (< 0)
+        # some expenses (< 0)
         query_out = select(func.sum(TransactionModel.amount)).where(
             TransactionModel.amount < 0
         )
@@ -58,21 +55,17 @@ class TransactionRepository:
         return income, expense
 
     async def get_expenses_by_category(self):
-        """
-        [OPÇÃO A] Agrupa gastos por categoria para o gráfico.
-        """
+        """Group expenses by category for chart generation."""
         query = (
             select(TransactionModel.category, func.sum(TransactionModel.amount))
-            .where(TransactionModel.amount < 0)  # Apenas gastos
+            .where(TransactionModel.amount < 0)  # only expenses
             .group_by(TransactionModel.category)
         )
         result = await self.db.execute(query)
         return result.all()
 
     async def get_monthly_transactions(self, month: int, year: int):
-        """
-        [OPÇÃO B] Busca todas as transações de um mês/ano específico.
-        """
+        """Retrieve all transactions for a specific month and year."""
         query = (
             select(TransactionModel)
             .where(

@@ -23,19 +23,19 @@ class GoalRepository:
         return new_goal
 
     async def get_active_goals(self):
-        """Retorna metas que não estão concluídas nem canceladas."""
+        """Return goals that are in progress."""
         query = select(GoalModel).where(GoalModel.status == "Em andamento")
         result = await self.db.execute(query)
         return result.scalars().all()
 
     async def update_progress(self, goal_id: int, amount_added: float):
-        """Adiciona valor a uma meta específica."""
+        """add an amount to a specific goal"""
         query = select(GoalModel).where(GoalModel.id == goal_id)
         result = await self.db.execute(query)
         goal = result.scalar_one_or_none()
         if goal:
             goal.current_amount += amount_added
-            # Verifica se atingiu a meta
+            # Check whether the goal has ben reached
             if goal.current_amount >= goal.target_amount:
                 goal.status = "Concluído"
             await self.db.commit()
