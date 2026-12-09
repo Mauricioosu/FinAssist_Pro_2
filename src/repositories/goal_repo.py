@@ -29,13 +29,13 @@ class GoalRepository:
         return result.scalars().all()
 
     async def update_progress(self, goal_id: int, amount_added: float):
-        """add an amount to a specific goal"""
+        """Add an amount to a specific goal"""
         query = select(GoalModel).where(GoalModel.id == goal_id)
         result = await self.db.execute(query)
         goal = result.scalar_one_or_none()
         if goal:
             goal.current_amount += amount_added
-            # Check whether the goal has ben reached
+            # Check whether the goal has been reached
             if goal.current_amount >= goal.target_amount:
                 goal.status = "Concluído"
             await self.db.commit()

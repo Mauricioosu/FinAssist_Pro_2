@@ -12,7 +12,7 @@ class TransactionRepository:
     async def create(
         self, description: str, amount: float, category: str = "Geral"
     ) -> TransactionModel:
-        """Create a new transaction and save it to the datebase."""
+        """Create a new transaction and save it to the database."""
         transaction = TransactionModel(
             description=description, amount=amount, category=category
         )
@@ -37,15 +37,15 @@ class TransactionRepository:
         return balance if balance else 0.0
 
     async def get_totals(self):
-        """Return total income and expenses for the dashboard sumarry."""
-        # some gains (> 0)
+        """Return total income and expenses for the dashboard summary."""
+        # Sum gains (> 0)
         query_in = select(func.sum(TransactionModel.amount)).where(
             TransactionModel.amount > 0
         )
         result_in = await self.db.execute(query_in)
         income = result_in.scalar() or 0.0
 
-        # some expenses (< 0)
+        # Sum expenses (< 0)
         query_out = select(func.sum(TransactionModel.amount)).where(
             TransactionModel.amount < 0
         )
@@ -58,7 +58,7 @@ class TransactionRepository:
         """Group expenses by category for chart generation."""
         query = (
             select(TransactionModel.category, func.sum(TransactionModel.amount))
-            .where(TransactionModel.amount < 0)  # only expenses
+            .where(TransactionModel.amount < 0)  # Expenses only
             .group_by(TransactionModel.category)
         )
         result = await self.db.execute(query)
