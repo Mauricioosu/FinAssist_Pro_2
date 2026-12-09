@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from src.core.enums import GoalStatus
 from src.models.goal import GoalModel
 
 
@@ -24,7 +25,9 @@ class GoalRepository:
 
     async def get_active_goals(self):
         """Return goals that are in progress."""
-        query = select(GoalModel).where(GoalModel.status == "In progress")
+        query = select(GoalModel).where(
+            GoalModel.status == GoalStatus.IN_PROGRESS.value
+        )
         result = await self.db.execute(query)
         return result.scalars().all()
 
@@ -37,7 +40,7 @@ class GoalRepository:
             goal.current_amount += amount_added
             # Check whether the goal has been reached
             if goal.current_amount >= goal.target_amount:
-                goal.status = "Completed"
+                goal.status = GoalStatus.COMPLETED.value
             await self.db.commit()
             await self.db.refresh(goal)
         return goal

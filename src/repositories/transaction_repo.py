@@ -2,6 +2,7 @@ from sqlalchemy import extract, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from src.core.enums import TransactionCategory
 from src.models.transaction import TransactionModel
 
 
@@ -10,7 +11,10 @@ class TransactionRepository:
         self.db = db
 
     async def create(
-        self, description: str, amount: float, category: str = "General"
+        self,
+        description: str,
+        amount: float,
+        category: str = TransactionCategory.GENERAL.value,
     ) -> TransactionModel:
         """Create a new transaction and save it to the database."""
         transaction = TransactionModel(

@@ -4,6 +4,7 @@ from sqlalchemy import DateTime, Float, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
+from src.core.enums import GoalStatus
 
 
 class GoalModel(Base):
@@ -16,7 +17,7 @@ class GoalModel(Base):
     # Valor Guardado
     current_amount: Mapped[float] = mapped_column(Float, default=0.0)
     deadline: Mapped[str | None] = mapped_column(String, nullable=True)
-    status: Mapped[str] = mapped_column(String, default="Em andamento")
+    status: Mapped[str] = mapped_column(String, default=GoalStatus.IN_PROGRESS.value)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
     def __repr__(self):
