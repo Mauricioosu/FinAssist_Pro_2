@@ -42,7 +42,7 @@ class AIController:
 
         full_prompt = (
             f"{self.system_prompt}\n\n"
-            f"### CONTEXTO FINANCEIRO ATUAL ###\n"
+            f"### CURRENT FINANCIAL CONTEXT ###\n"
             f"{financial_context}"
         )
 
@@ -58,8 +58,8 @@ class AIController:
 
         if settings.AI_MODE == "local":
             await self.provider.generate(
-                "Responda apenas com 'ok'.",
-                "Oi",
+                "Respond only with 'ok'.",
+                "Hi",
             )
 
     async def _handle_actions(self, response_text: str) -> AIResponse:
@@ -104,18 +104,18 @@ class AIController:
                     return await self._handle_report(data, clean_text)
 
                 case _:
-                    logger.warning("Unsupported financial action.")
-                    return AIResponse(text="⚠️ Ação financeira não reconhecida.")
+                    logger.warning("Unrecognized financial action.")
+                    return AIResponse(text="⚠️ Unrecognized financial action.")
 
         except (ValueError, TypeError, KeyError, OverflowError):
             logger.warning("Invalid financial action payload.")
 
-            return AIResponse(text="⚠️ Não consegui interpretar a ação financeira.")
+            return AIResponse(text="⚠️ Could not interpret the financial action.")
 
         except SQLAlchemyError:
             logger.error("Financial database operation failed.")
 
-            return AIResponse(text="⚠️ Não foi possível concluir a operação financeira.")
+            return AIResponse(text="⚠️ Could not complete the financial operation.")
 
     @staticmethod
     def _validate_amount(value: object) -> float:
@@ -161,7 +161,9 @@ class AIController:
         )
 
         return AIResponse(
-            text=(f"{text}\n\n✅ *Transação salva! Novo Saldo: R$ {new_balance:.2f}*")
+            text=(
+                f"{text}\n\n✅ *Transaction saved! New Balance: R$ {new_balance:.2f}*"
+            )
         )
 
     async def _handle_goal(
@@ -187,7 +189,7 @@ class AIController:
             deadline=deadline,
         )
 
-        return AIResponse(text=f"{text}\n\n🎯 *Meta criada com sucesso!*")
+        return AIResponse(text=f"{text}\n\n🎯 *Goal created successfully!*")
 
     async def _handle_chart(self, text: str) -> AIResponse:
         """Retrieve expense distribution data."""
@@ -196,17 +198,17 @@ class AIController:
 
         if not raw_data:
             return AIResponse(
-                text=(f"{text}\n\n⚠️ *Não encontrei gastos para gerar o gráfico.*")
+                text=(f"{text}\n\n⚠️ *Could not find expenses to generate the chart.*")
             )
 
         chart = ChartData(
-            title="Distribuição de Gastos por Categoria",
+            title="Distribution of Expenses by Category",
             labels=[str(row[0]) for row in raw_data],
             values=[abs(float(row[1])) for row in raw_data],
         )
 
         return AIResponse(
-            text=f"{text}\n\n📊 *Distribuição dos gastos por categoria.*",
+            text=f"{text}\n\n📊 *Distribution of expenses by category.*",
             chart=chart,
         )
 
@@ -232,7 +234,7 @@ class AIController:
 
         if not transactions:
             return AIResponse(
-                text=(f"{text}\n\n⚠️ *Não encontrei transações em {month}/{year}.*")
+                text=(f"{text}\n\n⚠️ *Could not find transactions for {month}/{year}.*")
             )
 
         income = sum(t.amount for t in transactions if t.amount > 0)
@@ -242,11 +244,11 @@ class AIController:
         balance = income + expenses
 
         report = [
-            f"📅 **Relatório de {month}/{year}**\n",
-            f"🟢 Entradas: R$ {income:.2f}",
-            f"🔴 Saídas: R$ {expenses:.2f}",
-            f"💰 Resultado: R$ {balance:.2f}\n",
-            "**Detalhamento:**",
+            f"📅 **Report of {month}/{year}**\n",
+            f"🟢 Income: R$ {income:.2f}",
+            f"🔴 Expenses: R$ {expenses:.2f}",
+            f"💰 Balance: R$ {balance:.2f}\n",
+            "**Details:**",
         ]
 
         for transaction in transactions:

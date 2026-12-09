@@ -68,7 +68,7 @@ async def test_register_expense(
         category="Alimentação",
     )
 
-    assert "Transação salva" in result.text
+    assert "Transaction saved" in result.text
     assert "950.00" in result.text
     assert "<<<" not in result.text
 
@@ -123,7 +123,7 @@ async def test_reject_invalid_transaction_amount(
 
     result = await controller.process_query("Registrar transação inválida")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.add_new_transaction.assert_not_awaited()
 
@@ -151,7 +151,7 @@ async def test_create_financial_goal(
         deadline="2027-12-31",
     )
 
-    assert "Meta criada com sucesso" in result.text
+    assert "Goal created successfully" in result.text
 
 
 @pytest.mark.asyncio
@@ -196,7 +196,7 @@ async def test_chart_without_expenses(
     result = await controller.process_query("Mostre meus gastos")
 
     assert result.chart is None
-    assert "Não encontrei gastos" in result.text
+    assert "Could not find expenses" in result.text
 
 
 @pytest.mark.asyncio
@@ -204,13 +204,13 @@ async def test_unsupported_action(
     controller,
     mock_provider,
 ):
-    """Reject unsupported financial actions."""
+    """Reject Unrecognized financial actions."""
 
     mock_provider.generate.return_value = '<<<{"action": "unknown"}>>>'
 
     result = await controller.process_query("Execute uma ação desconhecida")
 
-    assert "Ação financeira não reconhecida" in result.text
+    assert "Unrecognized financial action" in result.text
 
 
 @pytest.mark.asyncio
@@ -227,7 +227,7 @@ async def test_invalid_report_month(
 
     result = await controller.process_query("Gere um relatório")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.transaction_repo.get_monthly_transactions.assert_not_awaited()
 
@@ -248,7 +248,7 @@ async def test_invalid_goal_amount(
 
     result = await controller.process_query("Criar meta inválida")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.goal_repo.create.assert_not_awaited()
 
@@ -287,10 +287,10 @@ async def test_generate_monthly_report(
 
     result = await controller.process_query("Gere meu relatório mensal")
 
-    assert "Relatório de 12/2026" in result.text
-    assert "Entradas: R$ 3000.00" in result.text
-    assert "Saídas: R$ -850.00" in result.text
-    assert "Resultado: R$ 2150.00" in result.text
+    assert "Report of 12/2026" in result.text
+    assert "Income: R$ 3000.00" in result.text
+    assert "Expenses: R$ -850.00" in result.text
+    assert "Balance: R$ 2150.00" in result.text
 
     assert "Salário" in result.text
     assert "Aluguel" in result.text
@@ -318,7 +318,7 @@ async def test_monthly_report_without_transactions(
 
     result = await controller.process_query("Gere meu relatório mensal")
 
-    assert "Não encontrei transações" in result.text
+    assert "Could not find transactions" in result.text
     assert "12/2026" in result.text
 
 
@@ -338,7 +338,7 @@ async def test_invalid_report_year(
 
     result = await controller.process_query("Gere um relatório")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.transaction_repo.get_monthly_transactions.assert_not_awaited()
 
@@ -357,7 +357,7 @@ async def test_invalid_goal_deadline(
 
     result = await controller.process_query("Criar meta")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.goal_repo.create.assert_not_awaited()
 
@@ -381,7 +381,7 @@ async def test_invalid_transaction_description(
 
     result = await controller.process_query("Registrar despesa")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.add_new_transaction.assert_not_awaited()
 
@@ -407,7 +407,7 @@ async def test_database_operation_failure(
 
     result = await controller.process_query("Gastei 50 em pizza")
 
-    assert "Não foi possível concluir" in result.text
+    assert "Could not complete the financial operation" in result.text
     assert "Simulated database failure" not in result.text
 
     mock_engine.add_new_transaction.assert_awaited_once()
@@ -425,7 +425,7 @@ async def test_invalid_action_payload(
 
     result = await controller.process_query("Invalid action")
 
-    assert "Não consegui interpretar" in result.text
+    assert "Could not interpret" in result.text
 
     mock_engine.add_new_transaction.assert_not_awaited()
     mock_engine.goal_repo.create.assert_not_awaited()
@@ -454,8 +454,8 @@ async def test_warm_up(
 
     if should_generate:
         mock_provider.generate.assert_awaited_once_with(
-            "Responda apenas com 'ok'.",
-            "Oi",
+            "Respond only with 'ok'.",
+            "Hi",
         )
     else:
         mock_provider.generate.assert_not_awaited()
