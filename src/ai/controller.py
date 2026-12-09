@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.ai.protocols import AIProvider
 from src.ai.provider import OllamaProvider
 from src.config import settings
+from src.core.enums import TransactionCategory
 from src.schemas.ai_response import AIResponse, ChartData
 from src.services.finance_engine import FinanceEngine
 
@@ -140,6 +141,15 @@ class AIController:
 
         return value.strip()
 
+    @staticmethod
+    def _validate_category(value: object) -> str:
+        """Validate a financial transaction category."""
+
+        if not isinstance(value, str):
+            raise TypeError("Category must be a string.")
+
+        return TransactionCategory(value.strip()).value
+
     async def _handle_transaction(
         self,
         data: dict,
@@ -149,7 +159,9 @@ class AIController:
 
         description = self._validate_description(data.get("desc"))
         amount = self._validate_amount(data.get("val"))
-        category = self._validate_description(data.get("cat", "Geral"))
+        category = self._validate_category(
+            data.get("cat", TransactionCategory.GENERAL.value)
+        )
 
         if amount == 0:
             raise ValueError("Transaction amount must not be zero.")

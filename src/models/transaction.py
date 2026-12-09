@@ -12,7 +12,6 @@ class TransactionModel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     description: Mapped[str] = mapped_column(String, index=True)
-    # Valor (Positivo=Ganho, Negativo=Gasto)
     amount: Mapped[float] = mapped_column(Float)
     category: Mapped[str] = mapped_column(
         String, default=TransactionCategory.GENERAL.value

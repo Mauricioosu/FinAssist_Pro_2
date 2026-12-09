@@ -12,13 +12,13 @@ class GoalModel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     description: Mapped[str] = mapped_column(String, index=True)
-    # Valor Alvo
+    # target amount
     target_amount: Mapped[float] = mapped_column(Float)
-    # Valor Guardado
+    # current amount
     current_amount: Mapped[float] = mapped_column(Float, default=0.0)
     deadline: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, default=GoalStatus.IN_PROGRESS.value)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
     def __repr__(self):
-        return f"<Goal(desc={self.description}, target={self.target_amount})>"
+        return f"<Goal(desc={self.description}, target={self.target_amount}, current={self.current_amount})>"

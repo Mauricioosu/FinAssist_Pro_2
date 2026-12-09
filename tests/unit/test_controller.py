@@ -57,7 +57,7 @@ async def test_register_expense(
         '<<<{"action": "transaction", '
         '"desc": "Pizza", '
         '"val": -50, '
-        '"cat": "Alimentação"}>>>'
+        '"cat": "Food"}>>>'
     )
 
     result = await controller.process_query("Gastei 50 em pizza")
@@ -65,7 +65,7 @@ async def test_register_expense(
     mock_engine.add_new_transaction.assert_awaited_once_with(
         description="Pizza",
         amount=-50.0,
-        category="Alimentação",
+        category="Food",
     )
 
     assert "Transaction saved" in result.text
@@ -85,7 +85,7 @@ async def test_register_income(
         '<<<{"action": "transaction", '
         '"desc": "Salário", '
         '"val": 3000, '
-        '"cat": "Renda"}>>>'
+        '"cat": "Income"}>>>'
     )
 
     mock_engine.add_new_transaction.return_value = 4000.0
@@ -95,7 +95,7 @@ async def test_register_income(
     mock_engine.add_new_transaction.assert_awaited_once_with(
         description="Salário",
         amount=3000.0,
-        category="Renda",
+        category="Income",
     )
 
     assert "4000.00" in result.text
@@ -395,10 +395,7 @@ async def test_database_operation_failure(
     """Handle database failures gracefully."""
 
     mock_provider.generate.return_value = (
-        '<<<{"action": "transaction", '
-        '"desc": "Pizza", '
-        '"val": -50, '
-        '"cat": "Alimentação"}>>>'
+        '<<<{"action": "transaction", "desc": "Pizza", "val": -50, "cat": "Food"}>>>'
     )
 
     mock_engine.add_new_transaction.side_effect = SQLAlchemyError(
@@ -484,3 +481,54 @@ def test_controller_with_database_session():
 
         assert controller.engine is engine_class.return_value
         assert controller.provider is provider_class.return_value
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid_category",
+    ['"Pizza"', '"Unknown"', '""', '"   "', "null", "123"],
+)
+async def test_reject_invalid_transaction_category(
+    controller,
+    mock_provider,
+    mock_engine,
+    invalid_category,
+):
+    """Reject unsupported transaction categories."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "transaction", '
+        '"desc": "Test expense", '
+        '"val": -50, '
+        f'"cat": {invalid_category}'
+        "}>>>"
+    )
+
+    result = await controller.process_query("Register an expense")
+
+    assert "Could not interpret" in result.text
+
+    mock_engine.add_new_transaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_transaction_without_category(
+    controller,
+    mock_provider,
+    mock_engine,
+):
+    """Use the default category when none is provided."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "transaction", "desc": "Test expense", "val": -50}>>>'
+    )
+
+    result = await controller.process_query("Register an expense")
+
+    mock_engine.add_new_transaction.assert_awaited_once_with(
+        description="Test expense",
+        amount=-50.0,
+        category="General",
+    )
+
+    assert "Transaction saved" in result.text
