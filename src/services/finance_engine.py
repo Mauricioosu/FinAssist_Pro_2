@@ -10,21 +10,22 @@ class FinanceEngine:
         self.goal_repo = GoalRepository(session)
 
     async def add_new_transaction(self, description: str, amount: float, category: str):
-        """Register a new transaction."""
+        """Register a transaction and return the updated balance."""
         await self.transaction_repo.create(description, amount, category)
         new_balance = await self.transaction_repo.get_balance()
         return new_balance
 
     async def generate_dashboard_context(self) -> str:
         """
-        creat a report with the current financial context, including balance, income, expenses, recent transactions, and active goals.
+        Generate a financial summary containing the balance,
+        income, expenses, recent transactions, and active goals.
         """
-        # seach for the data
+        # Retrieve financial data
         balance = await self.transaction_repo.get_balance()
         income, expenses = await self.transaction_repo.get_totals()
         recent_tx = await self.transaction_repo.get_recent(limit=15)
         goals = await self.goal_repo.get_active_goals()
-        # textualize the data
+        # Build the financial summary
         text_lines = []
         text_lines.append("📊 **FINANCIAL DASHBOARD**")
         text_lines.append(f"💰 CURRENT BALANCE:   R$ {balance:.2f}")
@@ -36,9 +37,9 @@ class FinanceEngine:
             text_lines.append("- No recent transactions.")
         for tx in recent_tx:
             sign = "+" if tx.amount >= 0 else ""
-            formated_date = tx.created_at.strftime("%d/%m")
+            formatted_date = tx.created_at.strftime("%d/%m")
             text_lines.append(
-                f"- {formated_date}: {tx.description} ({sign}R$ {tx.amount:.2f}) [{tx.category}]"
+                f"- {formatted_date}: {tx.description} ({sign}R$ {tx.amount:.2f}) [{tx.category}]"
             )
 
         text_lines.append("\n🎯 **ACTIVE GOALS:**")
@@ -50,7 +51,7 @@ class FinanceEngine:
             else:
                 progress = 0.0
             text_lines.append(
-                f"- {g.description}: R$ {g.current_amount:.2f} de R$ {g.target_amount:.2f} ({progress:.1f}%)"
+                f"- {g.description}: R$ {g.current_amount:.2f} of R$ {g.target_amount:.2f} ({progress:.1f}%)"
             )
 
         return "\n".join(text_lines)
