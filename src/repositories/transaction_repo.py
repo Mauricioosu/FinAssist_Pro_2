@@ -10,7 +10,7 @@ class TransactionRepository:
         self.db = db
 
     async def create(
-        self, description: str, amount: float, category: str = "Geral"
+        self, description: str, amount: float, category: str = "General"
     ) -> TransactionModel:
         """Create a new transaction and save it to the database."""
         transaction = TransactionModel(

@@ -24,7 +24,7 @@ class GoalRepository:
 
     async def get_active_goals(self):
         """Return goals that are in progress."""
-        query = select(GoalModel).where(GoalModel.status == "Em andamento")
+        query = select(GoalModel).where(GoalModel.status == "In progress")
         result = await self.db.execute(query)
         return result.scalars().all()
 
@@ -37,7 +37,7 @@ class GoalRepository:
             goal.current_amount += amount_added
             # Check whether the goal has been reached
             if goal.current_amount >= goal.target_amount:
-                goal.status = "Concluído"
+                goal.status = "Completed"
             await self.db.commit()
             await self.db.refresh(goal)
         return goal
