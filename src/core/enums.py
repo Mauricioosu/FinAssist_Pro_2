@@ -15,6 +15,14 @@ class TransactionCategory(StrEnum):
     INCOME = "Income"
     GENERAL = "General"
 
+    @classmethod
+    def expense_categories(cls) -> list["TransactionCategory"]:
+        """Return the supported expense categories."""
+
+        return [
+            category for category in cls if category not in (cls.INCOME, cls.GENERAL)
+        ]
+
 
 class GoalStatus(StrEnum):
     """Supported financial goal statuses."""
