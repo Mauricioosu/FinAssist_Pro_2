@@ -28,6 +28,7 @@ async def test_create_goal(db_session):
     goals = await repository.get_active_goals()
 
     assert len(goals) == 1
+    assert goals[0].description == "Emergency fund"
 
 
 @pytest.mark.asyncio
