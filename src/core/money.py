@@ -5,7 +5,9 @@ MIN_CENTS = -(2**63)
 MAX_CENTS = 2**63 - 1
 
 
-def normalize_amount(value: Decimal | str | float) -> Decimal:
+def normalize_amount(
+    value: Decimal | str | float,
+) -> Decimal:
     """Validate and normalize a monetary amount."""
 
     if isinstance(value, bool):
@@ -39,7 +41,9 @@ def normalize_amount(value: Decimal | str | float) -> Decimal:
         raise ValueError("Invalid monetary amount.") from exc
 
 
-def to_cents(value: Decimal | str | float) -> int:
+def to_cents(
+    value: Decimal | str | float,
+) -> int:
     """Convert a monetary amount to integer cents."""
 
     with localcontext() as context:
