@@ -30,3 +30,17 @@ class GoalStatus(StrEnum):
     IN_PROGRESS = "In progress"
     COMPLETED = "Completed"
     CANCELLED = "Cancelled"
+
+class Currency(StrEnum):
+    """Supported currencies."""
+
+    BRL = "BRL"
+    USD = "USD"
+    EUR = "EUR"
+
+
+class Language(StrEnum):
+    """Supported application languages."""
+
+    PORTUGUESE = "pt-BR"
+    ENGLISH = "en-US"
