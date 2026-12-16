@@ -1,9 +1,11 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import DateTime, Float, String
+from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
+from src.core.db_types import MoneyType
 from src.core.enums import TransactionCategory
 
 
@@ -12,7 +14,7 @@ class TransactionModel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     description: Mapped[str] = mapped_column(String, index=True)
-    amount: Mapped[float] = mapped_column(Float)
+    amount: Mapped[Decimal] = mapped_column(MoneyType(), nullable=False)
     category: Mapped[str] = mapped_column(
         String, default=TransactionCategory.GENERAL.value
     )
@@ -21,4 +23,8 @@ class TransactionModel(Base):
     notes: Mapped[str | None] = mapped_column(String, nullable=True)
 
     def __repr__(self):
-        return f"<Transaction(id={self.id}, desc={self.description}, amount={self.amount})>"
+        return (
+            f"<Transaction(id={self.id}, "
+            f"desc={self.description}, "
+            f"amount={self.amount})>"
+        )

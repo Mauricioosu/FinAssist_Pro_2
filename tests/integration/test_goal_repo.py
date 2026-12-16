@@ -1,6 +1,10 @@
+from decimal import Decimal
+
 import pytest
+from sqlalchemy import text
 
 from src.core.enums import GoalStatus
+from src.models.goal import GoalModel
 from src.repositories.goal_repo import GoalRepository
 
 
@@ -124,3 +128,83 @@ async def test_get_active_goals(db_session):
 
     assert len(goals) == 1
     assert goals[0].id == active.id
+
+
+@pytest.mark.asyncio
+async def test_exact_goal_progress(db_session):
+    """Accumulate goal progress without precision loss."""
+
+    repository = GoalRepository(db_session)
+
+    goal = await repository.create(
+        description="Precision goal",
+        target_amount=Decimal("0.30"),
+    )
+
+    goal_id = goal.id
+
+    updated = await repository.update_progress(
+        goal_id,
+        Decimal("0.10"),
+    )
+
+    assert updated is not None
+    assert updated.current_amount == Decimal("0.10")
+    assert updated.status == GoalStatus.IN_PROGRESS.value
+
+    updated = await repository.update_progress(
+        goal_id,
+        Decimal("0.20"),
+    )
+
+    assert updated is not None
+    assert updated.current_amount == Decimal("0.30")
+    assert isinstance(updated.current_amount, Decimal)
+    assert updated.status == GoalStatus.COMPLETED.value
+
+    db_session.expunge_all()
+
+    persisted = await db_session.get(GoalModel, goal_id)
+
+    assert persisted is not None
+    assert persisted.current_amount == Decimal("0.30")
+    assert isinstance(persisted.current_amount, Decimal)
+    assert persisted.status == GoalStatus.COMPLETED.value
+
+
+@pytest.mark.asyncio
+async def test_goal_integer_storage(db_session):
+    """Store goal monetary values as integer cents."""
+
+    repository = GoalRepository(db_session)
+
+    goal = await repository.create(
+        description="Computer",
+        target_amount=Decimal("5000.75"),
+    )
+
+    await repository.update_progress(
+        goal.id,
+        Decimal("150.25"),
+    )
+
+    result = await db_session.execute(
+        text("""
+            SELECT target_amount,
+                   current_amount,
+                   typeof(target_amount),
+                   typeof(current_amount)
+            FROM goals
+            WHERE id = :goal_id
+        """),
+        {"goal_id": goal.id},
+    )
+
+    row = result.one()
+
+    assert tuple(row) == (
+        500075,
+        15025,
+        "integer",
+        "integer",
+    )

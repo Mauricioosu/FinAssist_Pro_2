@@ -1,8 +1,8 @@
+import json
 import logging
-import math
 import re
+from decimal import Decimal
 
-from json_repair import repair_json
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +10,7 @@ from src.ai.protocols import AIProvider
 from src.ai.provider import OllamaProvider
 from src.config import settings
 from src.core.enums import TransactionCategory
+from src.core.money import normalize_amount
 from src.schemas.ai_response import AIResponse, ChartData
 from src.services.finance_engine import FinanceEngine
 
@@ -81,9 +82,9 @@ class AIController:
         ).strip()
 
         try:
-            data = repair_json(
+            data = json.loads(
                 match.group(1),
-                return_objects=True,
+                parse_float=Decimal,
             )
 
             if not isinstance(data, dict):
@@ -109,7 +110,7 @@ class AIController:
                     return AIResponse(text="⚠️ Unrecognized financial action.")
 
         except (ValueError, TypeError, KeyError, OverflowError):
-            logger.warning("Invalid financial action payload.")
+            logger.exception("Invalid financial action payload.")
 
             return AIResponse(text="⚠️ Could not interpret the financial action.")
 
@@ -119,18 +120,16 @@ class AIController:
             return AIResponse(text="⚠️ Could not complete the financial operation.")
 
     @staticmethod
-    def _validate_amount(value: object) -> float:
-        """Validate a numeric financial amount."""
+    def _validate_amount(value: object) -> Decimal:
+        """Validate and normalize a monetary amount."""
 
         if isinstance(value, bool):
             raise TypeError("Boolean amounts are not supported.")
 
-        amount = float(value)
+        if not isinstance(value, (Decimal, str, int, float)):
+            raise TypeError("Unsupported monetary amount type.")
 
-        if not math.isfinite(amount):
-            raise ValueError("Amount must be finite.")
-
-        return amount
+        return normalize_amount(value)
 
     @staticmethod
     def _validate_description(value: object) -> str:
@@ -216,7 +215,7 @@ class AIController:
         chart = ChartData(
             title="Distribution of Expenses by Category",
             labels=[str(row[0]) for row in raw_data],
-            values=[abs(float(row[1])) for row in raw_data],
+            values=[row[1].copy_abs() for row in raw_data],
         )
 
         return AIResponse(
@@ -249,9 +248,15 @@ class AIController:
                 text=(f"{text}\n\n⚠️ *Could not find transactions for {month}/{year}.*")
             )
 
-        income = sum(t.amount for t in transactions if t.amount > 0)
+        income = sum(
+            (t.amount for t in transactions if t.amount > 0),
+            Decimal("0.00"),
+        )
 
-        expenses = sum(t.amount for t in transactions if t.amount < 0)
+        expenses = sum(
+            (t.amount for t in transactions if t.amount < 0),
+            Decimal("0.00"),
+        )
 
         balance = income + expenses
 

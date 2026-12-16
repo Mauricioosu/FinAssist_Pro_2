@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
@@ -22,8 +23,12 @@ def finance_engine():
     engine.transaction_repo = MagicMock(spec=TransactionRepository)
     engine.goal_repo = MagicMock(spec=GoalRepository)
 
-    engine.transaction_repo.get_balance.return_value = 0.0
-    engine.transaction_repo.get_totals.return_value = (0.0, 0.0)
+    engine.transaction_repo.get_balance.return_value = Decimal("0.00")
+
+    engine.transaction_repo.get_totals.return_value = (
+        Decimal("0.00"),
+        Decimal("0.00"),
+    )
     engine.transaction_repo.get_recent.return_value = []
     engine.goal_repo.get_active_goals.return_value = []
 
@@ -32,21 +37,22 @@ def finance_engine():
 
 @pytest.mark.asyncio
 async def test_add_new_transaction(finance_engine):
-    """Register a transaction and return the updated balance."""
+    """Register a transaction and return a Decimal balance."""
 
-    finance_engine.transaction_repo.get_balance.return_value = 850.0
+    finance_engine.transaction_repo.get_balance.return_value = Decimal("850.00")
 
     balance = await finance_engine.add_new_transaction(
         description="Groceries",
-        amount=-150.0,
+        amount=Decimal("-150.00"),
         category=TransactionCategory.FOOD.value,
     )
 
-    assert balance == 850.0
+    assert isinstance(balance, Decimal)
+    assert balance == Decimal("850.00")
 
     finance_engine.transaction_repo.create.assert_awaited_once_with(
         "Groceries",
-        -150.0,
+        Decimal("-150.00"),
         TransactionCategory.FOOD.value,
     )
 
@@ -75,13 +81,13 @@ async def test_generate_dashboard_context(finance_engine):
     transactions = [
         TransactionModel(
             description="Salary",
-            amount=3000.0,
+            amount=Decimal("3000.00"),
             category=TransactionCategory.INCOME.value,
             created_at=datetime(2026, 1, 5),
         ),
         TransactionModel(
             description="Groceries",
-            amount=-150.0,
+            amount=Decimal("-150.00"),
             category=TransactionCategory.FOOD.value,
             created_at=datetime(2026, 1, 10),
         ),
@@ -90,17 +96,20 @@ async def test_generate_dashboard_context(finance_engine):
     goals = [
         GoalModel(
             description="Emergency fund",
-            target_amount=1000.0,
-            current_amount=400.0,
+            target_amount=Decimal("1000.00"),
+            current_amount=Decimal("400.00"),
         )
     ]
 
-    finance_engine.transaction_repo.get_balance.return_value = 2850.0
+    finance_engine.transaction_repo.get_balance.return_value = Decimal("2850.00")
+
     finance_engine.transaction_repo.get_totals.return_value = (
-        3000.0,
-        -150.0,
+        Decimal("3000.00"),
+        Decimal("-150.00"),
     )
+
     finance_engine.transaction_repo.get_recent.return_value = transactions
+
     finance_engine.goal_repo.get_active_goals.return_value = goals
 
     context = await finance_engine.generate_dashboard_context()
@@ -122,11 +131,84 @@ async def test_dashboard_goal_with_zero_target(finance_engine):
     finance_engine.goal_repo.get_active_goals.return_value = [
         GoalModel(
             description="Invalid goal",
-            target_amount=0.0,
-            current_amount=100.0,
+            target_amount=Decimal("0.00"),
+            current_amount=Decimal("100.00"),
         )
     ]
 
     context = await finance_engine.generate_dashboard_context()
 
     assert "Invalid goal: R$ 100.00 of R$ 0.00 (0.0%)" in context
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        ("10.125", Decimal("10.13")),
+        (10.125, Decimal("10.13")),
+        (10, Decimal("10.00")),
+        (Decimal("10.125"), Decimal("10.13")),
+    ],
+)
+async def test_normalize_transaction_amount(
+    finance_engine,
+    amount,
+    expected,
+):
+    """Normalize monetary inputs before persistence."""
+
+    await finance_engine.add_new_transaction(
+        description="Test transaction",
+        amount=amount,
+        category=TransactionCategory.GENERAL.value,
+    )
+
+    finance_engine.transaction_repo.create.assert_awaited_once_with(
+        "Test transaction",
+        expected,
+        TransactionCategory.GENERAL.value,
+    )
+
+    args = finance_engine.transaction_repo.create.await_args.args
+
+    assert isinstance(args[1], Decimal)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "amount",
+    [True, "invalid", "NaN", "Infinity"],
+)
+async def test_reject_invalid_transaction_amount(
+    finance_engine,
+    amount,
+):
+    """Reject invalid amounts before database operations."""
+
+    with pytest.raises(ValueError):
+        await finance_engine.add_new_transaction(
+            description="Invalid transaction",
+            amount=amount,
+            category=TransactionCategory.GENERAL.value,
+        )
+
+    finance_engine.transaction_repo.create.assert_not_awaited()
+    finance_engine.transaction_repo.get_balance.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_decimal_goal_progress(finance_engine):
+    """Calculate goal progress using decimal values."""
+
+    finance_engine.goal_repo.get_active_goals.return_value = [
+        GoalModel(
+            description="Savings",
+            target_amount=Decimal("0.30"),
+            current_amount=Decimal("0.10"),
+        )
+    ]
+
+    context = await finance_engine.generate_dashboard_context()
+
+    assert "Savings: R$ 0.10 of R$ 0.30 (33.3%)" in context

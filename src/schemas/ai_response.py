@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decimal import Decimal
 
 
 @dataclass(frozen=True, slots=True)
@@ -7,7 +8,7 @@ class ChartData:
 
     title: str
     labels: list[str]
-    values: list[float]
+    values: list[Decimal]
 
 
 @dataclass(frozen=True, slots=True)

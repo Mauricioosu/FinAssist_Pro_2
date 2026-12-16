@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -64,7 +65,7 @@ async def test_register_expense(
 
     mock_engine.add_new_transaction.assert_awaited_once_with(
         description="Pizza",
-        amount=-50.0,
+        amount=Decimal("-50.00"),
         category="Food",
     )
 
@@ -94,7 +95,7 @@ async def test_register_income(
 
     mock_engine.add_new_transaction.assert_awaited_once_with(
         description="Salário",
-        amount=3000.0,
+        amount=Decimal("3000.00"),
         category="Income",
     )
 
@@ -147,7 +148,7 @@ async def test_create_financial_goal(
 
     mock_engine.goal_repo.create.assert_awaited_once_with(
         description="Viagem",
-        target_amount=5000.0,
+        target_amount=Decimal("5000.00"),
         deadline="2027-12-31",
     )
 
@@ -160,25 +161,30 @@ async def test_generate_expense_chart(
     mock_provider,
     mock_engine,
 ):
-    """Return structured expense chart data."""
+    """Return precise structured expense chart data."""
 
     mock_provider.generate.return_value = '<<<{"action": "chart"}>>>'
 
     mock_engine.transaction_repo.get_expenses_by_category.return_value = [
-        ("Alimentação", -150.0),
-        ("Transporte", -80.0),
+        ("Food", Decimal("-150.75")),
+        ("Transportation", Decimal("-80.25")),
     ]
 
-    result = await controller.process_query("Mostre meus gastos")
+    result = await controller.process_query("Show my expenses")
 
     assert result.chart is not None
 
     assert result.chart.labels == [
-        "Alimentação",
-        "Transporte",
+        "Food",
+        "Transportation",
     ]
 
-    assert result.chart.values == [150.0, 80.0]
+    assert result.chart.values == [
+        Decimal("150.75"),
+        Decimal("80.25"),
+    ]
+
+    assert all(isinstance(value, Decimal) for value in result.chart.values)
 
 
 @pytest.mark.asyncio
@@ -233,7 +239,7 @@ async def test_invalid_report_month(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("invalid_target", [0, -5000])
+@pytest.mark.parametrize("invalid_target", [0, Decimal("-5000.00")])
 async def test_invalid_goal_amount(
     controller,
     mock_provider,
@@ -268,17 +274,17 @@ async def test_generate_monthly_report(
     transactions = [
         SimpleNamespace(
             description="Salário",
-            amount=3000.0,
+            amount=Decimal("3000.00"),
             created_at=datetime(2026, 12, 1),
         ),
         SimpleNamespace(
             description="Aluguel",
-            amount=-700.0,
+            amount=Decimal("-700.00"),
             created_at=datetime(2026, 12, 5),
         ),
         SimpleNamespace(
             description="Alimentação",
-            amount=-150.0,
+            amount=Decimal("-150.00"),
             created_at=datetime(2026, 12, 10),
         ),
     ]
@@ -527,8 +533,177 @@ async def test_transaction_without_category(
 
     mock_engine.add_new_transaction.assert_awaited_once_with(
         description="Test expense",
-        amount=-50.0,
+        amount=Decimal("-50.00"),
         category="General",
     )
 
     assert "Transaction saved" in result.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("raw_amount", "expected"),
+    [
+        ("0.10", Decimal("0.10")),
+        ("-10.125", Decimal("-10.13")),
+        ('"150.75"', Decimal("150.75")),
+        ("90071992547409.91", Decimal("90071992547409.91")),
+    ],
+)
+async def test_preserve_transaction_precision(
+    controller,
+    mock_provider,
+    mock_engine,
+    raw_amount,
+    expected,
+):
+    """Preserve monetary precision during JSON parsing."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "transaction", '
+        '"desc": "Test transaction", '
+        f'"val": {raw_amount}'
+        "}>>>"
+    )
+
+    result = await controller.process_query("Register a transaction")
+
+    mock_engine.add_new_transaction.assert_awaited_once_with(
+        description="Test transaction",
+        amount=expected,
+        category="General",
+    )
+
+    amount = mock_engine.add_new_transaction.await_args.kwargs["amount"]
+
+    assert isinstance(amount, Decimal)
+    assert "Transaction saved" in result.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raw_amount", ["0.001", "-0.004"])
+async def test_reject_rounded_zero_transaction(
+    controller,
+    mock_provider,
+    mock_engine,
+    raw_amount,
+):
+    """Reject transactions that normalize to zero."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "transaction", '
+        '"desc": "Invalid transaction", '
+        f'"val": {raw_amount}'
+        "}>>>"
+    )
+
+    result = await controller.process_query("Register a transaction")
+
+    assert "Could not interpret" in result.text
+
+    mock_engine.add_new_transaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reject_malformed_financial_payload(
+    controller,
+    mock_provider,
+    mock_engine,
+):
+    """Reject malformed JSON without financial side effects."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "transaction", "desc": "Groceries", "val": -50,}>>>'
+    )
+
+    result = await controller.process_query("Register an expense")
+
+    assert "Could not interpret" in result.text
+
+    mock_engine.add_new_transaction.assert_not_awaited()
+    mock_engine.goal_repo.create.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_preserve_goal_precision(
+    controller,
+    mock_provider,
+    mock_engine,
+):
+    """Preserve monetary precision when creating goals."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "goal", "desc": "Savings", "target": 90071992547409.91}>>>'
+    )
+
+    result = await controller.process_query("Create a savings goal")
+
+    mock_engine.goal_repo.create.assert_awaited_once_with(
+        description="Savings",
+        target_amount=Decimal("90071992547409.91"),
+        deadline=None,
+    )
+
+    amount = mock_engine.goal_repo.create.await_args.kwargs["target_amount"]
+
+    assert isinstance(amount, Decimal)
+    assert "Goal created successfully" in result.text
+
+
+@pytest.mark.asyncio
+async def test_exact_decimal_monthly_report(
+    controller,
+    mock_provider,
+    mock_engine,
+):
+    """Calculate monthly report totals without precision loss."""
+
+    mock_provider.generate.return_value = (
+        '<<<{"action": "report", "month": 12, "year": 2026}>>>'
+    )
+
+    mock_engine.transaction_repo.get_monthly_transactions.return_value = [
+        SimpleNamespace(
+            description="First income",
+            amount=Decimal("90071992547409.91"),
+            created_at=datetime(2026, 12, 1),
+        ),
+        SimpleNamespace(
+            description="Second income",
+            amount=Decimal("0.02"),
+            created_at=datetime(2026, 12, 2),
+        ),
+    ]
+
+    result = await controller.process_query("Generate my monthly report")
+
+    assert "Income: R$ 90071992547409.93" in result.text
+    assert "Expenses: R$ 0.00" in result.text
+    assert "Balance: R$ 90071992547409.93" in result.text
+
+
+@pytest.mark.asyncio
+async def test_preserve_chart_monetary_precision(
+    controller,
+    mock_provider,
+    mock_engine,
+):
+    """Preserve exact monetary values in chart data."""
+
+    mock_provider.generate.return_value = '<<<{"action": "chart"}>>>'
+
+    mock_engine.transaction_repo.get_expenses_by_category.return_value = [
+        ("Housing", Decimal("-90071992547409.91")),
+        ("Food", Decimal("-0.10")),
+    ]
+
+    result = await controller.process_query("Show my expenses")
+
+    assert result.chart is not None
+
+    assert result.chart.values == [
+        Decimal("90071992547409.91"),
+        Decimal("0.10"),
+    ]
+
+    assert all(isinstance(value, Decimal) for value in result.chart.values)

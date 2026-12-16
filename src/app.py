@@ -114,7 +114,7 @@ async def main(message: cl.Message) -> None:
                 data=[
                     go.Pie(
                         labels=chart.labels,
-                        values=chart.values,
+                        values=[float(value) for value in chart.values],
                         hole=0.4,
                     )
                 ]

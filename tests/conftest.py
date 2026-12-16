@@ -1,3 +1,4 @@
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -29,7 +30,7 @@ def mock_engine():
         return_value="Current balance: R$ 1000.00"
     )
 
-    engine.add_new_transaction = AsyncMock(return_value=950.0)
+    engine.add_new_transaction = AsyncMock(return_value=Decimal("950.00"))
 
     engine.goal_repo = MagicMock(spec=GoalRepository)
 
