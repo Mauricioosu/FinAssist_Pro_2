@@ -31,6 +31,7 @@ class GoalStatus(StrEnum):
     COMPLETED = "Completed"
     CANCELLED = "Cancelled"
 
+
 class Currency(StrEnum):
     """Supported currencies."""
 

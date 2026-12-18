@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.money import normalize_amount
+from src.core.money import MonetaryInput, normalize_amount
 from src.repositories.goal_repo import GoalRepository
 from src.repositories.transaction_repo import TransactionRepository
 
@@ -15,7 +15,7 @@ class FinanceEngine:
     async def add_new_transaction(
         self,
         description: str,
-        amount: Decimal | str | float,
+        amount: MonetaryInput,
         category: str,
     ) -> Decimal:
         """Register a transaction and return the updated balance."""

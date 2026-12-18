@@ -1,12 +1,14 @@
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
+type MonetaryInput = Decimal | str | int | float
+
 CENT = Decimal("0.01")
 MIN_CENTS = -(2**63)
 MAX_CENTS = 2**63 - 1
 
 
 def normalize_amount(
-    value: Decimal | str | float,
+    value: MonetaryInput,
 ) -> Decimal:
     """Validate and normalize a monetary amount."""
 
@@ -41,9 +43,7 @@ def normalize_amount(
         raise ValueError("Invalid monetary amount.") from exc
 
 
-def to_cents(
-    value: Decimal | str | float,
-) -> int:
+def to_cents(value: MonetaryInput) -> int:
     """Convert a monetary amount to integer cents."""
 
     with localcontext() as context:

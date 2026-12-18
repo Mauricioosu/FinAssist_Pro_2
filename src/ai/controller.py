@@ -110,7 +110,7 @@ class AIController:
                     return AIResponse(text="⚠️ Unrecognized financial action.")
 
         except (ValueError, TypeError, KeyError, OverflowError):
-            logger.exception("Invalid financial action payload.")
+            logger.warning("Invalid financial action payload.")
 
             return AIResponse(text="⚠️ Could not interpret the financial action.")
 
