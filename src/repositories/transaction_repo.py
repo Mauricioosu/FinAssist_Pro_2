@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from src.core.enums import TransactionCategory
-from src.core.money import normalize_amount
+from src.core.money import MonetaryInput, normalize_amount
 from src.models.transaction import TransactionModel
 
 
@@ -16,7 +16,7 @@ class TransactionRepository:
     async def create(
         self,
         description: str,
-        amount: Decimal | str | float,
+        amount: MonetaryInput,
         category: str = TransactionCategory.GENERAL.value,
     ) -> TransactionModel:
         """Create and persist a financial transaction."""

@@ -1,10 +1,9 @@
-from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from src.core.enums import GoalStatus
-from src.core.money import normalize_amount
+from src.core.money import MonetaryInput, normalize_amount
 from src.models.goal import GoalModel
 
 
@@ -15,7 +14,7 @@ class GoalRepository:
     async def create(
         self,
         description: str,
-        target_amount: Decimal | str | float,
+        target_amount: MonetaryInput,
         deadline: str | None = None,
     ) -> GoalModel:
         """Create and persist a financial goal."""
@@ -46,7 +45,7 @@ class GoalRepository:
     async def update_progress(
         self,
         goal_id: int,
-        amount_added: Decimal | str | float,
+        amount_added: MonetaryInput,
     ) -> GoalModel | None:
         """Add a monetary amount to a specific goal."""
 

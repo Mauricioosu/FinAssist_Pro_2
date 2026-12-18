@@ -4,7 +4,7 @@ from sqlalchemy import BigInteger
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
-from src.core.money import from_cents, to_cents
+from src.core.money import MonetaryInput, from_cents, to_cents
 
 
 class MoneyType(TypeDecorator[Decimal]):
@@ -20,7 +20,7 @@ class MoneyType(TypeDecorator[Decimal]):
 
     def process_bind_param(
         self,
-        value: Decimal | str | float | None,
+        value: MonetaryInput | None,
         dialect: Dialect,
     ) -> int | None:
         """Convert a monetary amount before database storage."""
