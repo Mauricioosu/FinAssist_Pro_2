@@ -1,20 +1,19 @@
+
 import json
 import logging
 import os
-import sys
 
 import aiofiles
 import chainlit as cl
 import plotly.graph_objects as go
 
+from src.ai.controller import AIController
+from src.core.database import get_session, init_db
+
 logger = logging.getLogger(__name__)
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.abspath(os.path.join(current_dir, ".."))
-sys.path.append(root_dir)
-
-from src.ai.controller import AIController
-from src.core.database import get_session, init_db
 
 DATA_DIR = os.path.join(root_dir, "data")
 PROFILE_PATH = os.path.join(DATA_DIR, "perfil_investidor.json")
@@ -25,7 +24,6 @@ async def load_profile_name() -> str | None:
 
     if not os.path.exists(PROFILE_PATH):
         return None
-
     try:
         async with aiofiles.open(
             PROFILE_PATH,
