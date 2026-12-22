@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from collections.abc import Sequence
 
 from src.core.enums import GoalStatus
 from src.core.money import MonetaryInput, normalize_amount
@@ -30,7 +31,7 @@ class GoalRepository:
 
         return new_goal
 
-    async def get_active_goals(self):
+    async def get_active_goals(self) -> Sequence[GoalModel]:
         """Return goals that are in progress."""
 
         query = select(GoalModel).where(

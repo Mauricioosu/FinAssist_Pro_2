@@ -22,7 +22,7 @@ class TransactionModel(Base):
     is_recurring: Mapped[bool] = mapped_column(default=False)
     notes: Mapped[str | None] = mapped_column(String, nullable=True)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"<Transaction(id={self.id}, "
             f"desc={self.description}, "

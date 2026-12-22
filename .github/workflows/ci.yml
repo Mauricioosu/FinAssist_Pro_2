@@ -36,6 +36,9 @@ jobs:
       - name: Check code formatting
         run: python -m ruff format --check .
 
+      - name: Check types with mypy
+        run: python -m mypy
+      
       - name: Run tests with coverage
         run: |
           python -m pytest tests/ \

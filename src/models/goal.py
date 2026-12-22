@@ -24,7 +24,7 @@ class GoalModel(Base):
     status: Mapped[str] = mapped_column(String, default=GoalStatus.IN_PROGRESS.value)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"<Goal(desc={self.description}, "
             f"target={self.target_amount}, "

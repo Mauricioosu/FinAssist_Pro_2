@@ -9,3 +9,6 @@ coverage==7.18.0
 
 # Code quality
 ruff==0.17.6
+
+# Static type checking
+mypy==1.19.1

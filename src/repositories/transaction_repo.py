@@ -3,6 +3,8 @@ from decimal import Decimal
 from sqlalchemy import extract, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy.engine import Row
+from collections.abc import Sequence
 
 from src.core.enums import TransactionCategory
 from src.core.money import MonetaryInput, normalize_amount
@@ -33,7 +35,10 @@ class TransactionRepository:
 
         return transaction
 
-    async def get_recent(self, limit: int = 15):
+    async def get_recent(
+        self,
+        limit: int = 15,
+    ) -> Sequence[TransactionModel]:
         """Retrieve recent transactions for the AI context."""
 
         query = (
@@ -76,7 +81,9 @@ class TransactionRepository:
             expenses if expenses is not None else Decimal("0.00"),
         )
 
-    async def get_expenses_by_category(self):
+    async def get_expenses_by_category(
+        self,
+    ) -> Sequence[Row[tuple[str, Decimal]]]:
         """Group expenses by category for chart generation."""
 
         query = (
@@ -96,7 +103,7 @@ class TransactionRepository:
         self,
         month: int,
         year: int,
-    ):
+    ) -> Sequence[TransactionModel]:
         """Retrieve transactions for a specific month and year."""
 
         query = (

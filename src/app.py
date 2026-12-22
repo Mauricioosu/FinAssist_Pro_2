@@ -48,7 +48,7 @@ async def load_profile_name() -> str | None:
         return "Investidor"
 
 
-async def save_profile_name(nome):
+async def save_profile_name(nome: str) -> None:
     """
     Salva o nome para as próximas sessões de forma assíncrona.
     """
@@ -59,7 +59,7 @@ async def save_profile_name(nome):
 
 
 @cl.on_chat_start
-async def start():
+async def start() -> None:
     await init_db()
     await cl.Message(content="👋 **FinAssist Pro 2** iniciando...").send()
 
@@ -119,12 +119,12 @@ async def main(message: cl.Message) -> None:
 
             figure.update_layout(title_text=chart.title)
 
-            msg.elements = [
-                cl.Plotly(
-                    name="expenses",
-                    figure=figure,
-                    display="inline",
-                )
-            ]
+        plot = cl.Plotly(
+            name="expenses",
+            figure=figure,
+            display="inline",
+        )
+
+        msg.elements = [plot]  # type: ignore[list-item]
 
         await msg.update()

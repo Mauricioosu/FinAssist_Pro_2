@@ -230,8 +230,14 @@ class AIController:
     ) -> AIResponse:
         """Generate a monthly financial report."""
 
-        month = int(data.get("month"))
-        year = int(data.get("year"))
+        month_value = data.get("month")
+        year_value = data.get("year")
+
+        if month_value is None or year_value is None:
+            raise ValueError("Month and year are required.")
+
+        month = int(month_value)
+        year = int(year_value)
 
         if not 1 <= month <= 12:
             raise ValueError("Invalid month.")
