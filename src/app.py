@@ -119,12 +119,12 @@ async def main(message: cl.Message) -> None:
 
             figure.update_layout(title_text=chart.title)
 
-        plot = cl.Plotly(
-            name="expenses",
-            figure=figure,
-            display="inline",
-        )
+            plot = cl.Plotly(
+                name="expenses",
+                figure=figure,
+                display="inline",
+            )
 
-        msg.elements = [plot]  # type: ignore[list-item]
+            msg.elements = [plot]  # type: ignore[list-item]
 
         await msg.update()
